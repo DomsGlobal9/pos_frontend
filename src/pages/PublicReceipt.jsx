@@ -202,7 +202,6 @@ export default function PublicReceipt() {
           <div style={s.footRow}>
             <div style={s.footText}>
             {shop.receiptFooter && <p style={{ ...s.p, color: 'var(--ink)' }}>{shop.receiptFooter}</p>}
-            {gst && <p style={s.p}>Tax payable on reverse charge: No.</p>}
             {kind === 'BILL_OF_SUPPLY' && <p style={s.p}>{COMPOSITION_DECLARATION}</p>}
             <p style={{ ...s.p, fontSize: 12 }}>This is a computer-generated invoice.</p>
             </div>
