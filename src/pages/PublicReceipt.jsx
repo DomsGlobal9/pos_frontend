@@ -20,6 +20,8 @@ const METHOD = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', CREDIT: 'Store credit',
 
 /** ₹1,23,456.00 -- always two decimals, as an invoice reads. */
 const inr = (p) => `${p < 0 ? '-' : ''}₹${(Math.abs(p) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+/** The shop's initials when it has no logo yet, as on the PDF: "Lakshmi Silks" -> "LS". */
+const initialsOf = (name) => String(name ?? '').split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'S'
 const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
@@ -108,7 +110,9 @@ export default function PublicReceipt() {
       <article style={s.paper} className="invoice-paper">
         <header style={s.head}>
           <div style={s.shopBlock}>
-            {shop.logoUrl && <img src={shop.logoUrl} alt="" style={s.logo} />}
+            {shop.logoUrl
+              ? <img src={shop.logoUrl} alt="" style={s.logo} />
+              : <div aria-hidden="true" style={s.badge}>{initialsOf(shop.shopName)}</div>}
             <div style={{ minWidth: 0 }}>
               <h1 style={s.shopName}>{shop.shopName ?? 'Shop'}</h1>
               {String(shop.address ?? '').split(/\r?\n/).filter(Boolean).map((a, i) => <div key={i} style={s.soft}>{a}</div>)}
@@ -237,7 +241,8 @@ const s = {
   paper: { maxWidth: 820, margin: '16px auto 0', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', padding: 'clamp(16px, 4vw, 36px)', boxSizing: 'border-box', fontSize: 14, color: 'var(--ink)' },
   head: { display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: 16, paddingBottom: 16, borderBottom: '1px solid var(--line)' },
   shopBlock: { display: 'flex', gap: 14, alignItems: 'flex-start', minWidth: 0, flex: '1 1 280px' },
-  logo: { width: 56, height: 56, objectFit: 'contain', flexShrink: 0 },
+  logo: { width: 64, height: 64, objectFit: 'contain', flexShrink: 0 },
+  badge: { width: 52, height: 52, borderRadius: 12, background: 'var(--brand-deep)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700, fontSize: 19, letterSpacing: 0.5, flexShrink: 0 },
   shopName: { margin: '0 0 4px', fontSize: 20, lineHeight: 1.2 },
   docBlock: { flex: '0 1 240px', display: 'grid', gap: 4, alignContent: 'start' },
   docTitle: { fontSize: 18, fontWeight: 700, color: 'var(--brand-deep)', marginBottom: 2 },
