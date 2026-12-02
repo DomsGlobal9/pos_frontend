@@ -160,9 +160,16 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
    * QR on the paper carries.
    */
   const shareHref = (() => {
-    const where = shop.shopName ? ` at ${shop.shopName}` : ''
-    const link = sale.receiptUrl ? ` ${sale.receiptUrl}` : ''
-    return waLink(sale.customer?.phone, `Thank you for shopping${where}. Your bill ${sale.invoiceNo} for ${rupees(sale.totalPaise)}.${link}`)
+    // The same words as the message the shop's linked WhatsApp sends (2 Dec): the link opens the invoice.
+    return waLink(sale.customer?.phone, [
+      shop.shopName ? `*${shop.shopName}*` : null,
+      `Invoice ${sale.invoiceNo}`,
+      `Amount: ${rupees(sale.totalPaise)}`,
+      '',
+      sale.receiptUrl ? `See your invoice: ${sale.receiptUrl}` : null,
+      '',
+      'Thank you for shopping with us.'
+    ].filter(l => l !== null).join('\n'))
   })()
   /*
    * Summed from what was CHARGED, never worked out again here.
