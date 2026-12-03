@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { BackLink, LinkChip } from '../components/NavLinks.jsx'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useOutletContext, useParams } from 'react-router-dom'
 import { useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
-import { searchCustomers, loadCustomer, saveCustomerDetails, rupees, messageFor } from '../lib/api.js'
-import { askText } from '../components/Ask.jsx'
+import { searchCustomers, loadCustomer, saveCustomerDetails, payOutCredit, rupees, messageFor } from '../lib/api.js'
+import { askText, askYesNo } from '../components/Ask.jsx'
+import { newOnceKey } from '../lib/basket.js'
 
 /**
  * WF-CUSTOMERS-01. POS-CUST-007.
@@ -242,7 +243,7 @@ export function CustomerDetail() {
             {data.creditHistory.map(entry => (
               <li key={entry.id} style={s.creditRow}>
                 <span>
-                  {entry.amountPaise > 0 ? 'Given' : 'Spent'}
+                  {entry.note ?? (entry.amountPaise > 0 ? 'Given' : 'Spent')}
                   {entry.documentNo && (
                     <Link to={entry.documentKind === 'CREDIT_NOTE' ? `/returns/${entry.documentId}` : `/bills/${entry.documentId}`} style={s.muted}>
                       {' '}· {entry.documentNo}
@@ -254,6 +255,7 @@ export function CustomerDetail() {
               </li>
             ))}
           </ul>
+          {data.mayPayOut && data.storeCreditPaise > 0 && <PayOut customer={data} />}
         </section>
       )}
 
@@ -303,6 +305,11 @@ const Tile = ({ label, value }) => (
 )
 
 const s = {
+  payOut: { display: 'grid', gap: 10, marginTop: 10, padding: 12, border: '1px solid var(--line)', borderRadius: 12, background: 'var(--panel)' },
+  payLabel: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)' },
+  payOn: { background: 'var(--brand-tint)', borderColor: 'var(--brand-deep)', color: 'var(--brand-deep)', fontWeight: 700 },
+  payNote: { margin: 0, fontSize: 13, color: 'var(--ink-soft)' },
+  payGo: { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' },
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start' },
   state: { padding: 16, display: 'grid', gap: 10, justifyItems: 'start' },
   title: { margin: 0, fontSize: 22 },
@@ -332,4 +339,65 @@ const s = {
   bad: { color: 'var(--bad)', margin: 0 },
   form: { display: 'grid', gap: 10, padding: 14, border: '1px solid var(--line)', borderRadius: 14, background: 'var(--panel)' },
   field: { display: 'grid', gap: 4, fontSize: 13 }
+}
+
+/*
+ * PAY STORE CREDIT OUT IN MONEY (3 Dec): a manager or the owner, at the till. Cash comes out of the open
+ * drawer; UPI needs the reference of the money sent. A connected shop's credit is Inventory's, so Inventory
+ * pays it out (until it can, the server says to do it there). One press, one pay-out.
+ */
+function PayOut({ customer }) {
+  const { shop } = useOutletContext() ?? {}
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [amount, setAmount] = useState(String(customer.storeCreditPaise / 100))
+  const [method, setMethod] = useState('CASH')
+  const [reference, setReference] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [onceKey] = useState(() => newOnceKey())
+  const typed = amount.replace(/[₹,\s]/g, '')
+  const paise = /^\d+(\.\d{1,2})?$/.test(typed) ? Math.round(Number(typed) * 100) : 0
+  const problem = paise <= 0 ? 'Type the amount to pay out.'
+    : paise > customer.storeCreditPaise ? `They have ${rupees(customer.storeCreditPaise)} of store credit.`
+    : method === 'UPI' && !reference.trim() ? 'Add the UPI reference of the money sent.' : null
+
+  async function pay() {
+    const who = customer.name || customer.phoneDisplay
+    if (!await askYesNo(`Pay ${rupees(paise)} of ${who}'s store credit out in ${method === 'CASH' ? 'cash' : 'UPI'}?`, {
+      note: method === 'CASH' ? 'It comes out of the drawer, and their credit goes down by it.' : 'Their credit goes down by it.',
+      confirmLabel: 'Pay out'
+    })) return
+    setBusy(true)
+    try {
+      const r = await payOutCredit(customer.id, { amountPaise: paise, method, reference: reference.trim() || null, onceKey, counterId: shop?.counters?.[0]?.id ?? null })
+      toast.success(`Paid out ${rupees(r.paidOutPaise)}. Store credit left: ${rupees(r.balancePaise)}.`)
+      setOpen(false)
+      queryClient.invalidateQueries({ queryKey: ['customer'] })
+    } catch (err) {
+      toast.error(messageFor(err))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!open) return <button type="button" onClick={() => setOpen(true)} style={{ marginTop: 8 }}>Pay out in money</button>
+  return (
+    <div style={s.payOut} role="group" aria-label="Pay store credit out">
+      <label style={s.payLabel}>Amount (₹)
+        <input value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal" aria-label="Amount to pay out" />
+      </label>
+      <div role="group" aria-label="Pay out in" style={{ display: 'flex', gap: 8 }}>
+        {['CASH', 'UPI'].map(m => (
+          <button key={m} type="button" aria-pressed={method === m} onClick={() => setMethod(m)}
+            style={method === m ? s.payOn : undefined}>{m === 'CASH' ? 'Cash' : 'UPI'}</button>
+        ))}
+      </div>
+      {method === 'UPI' && <input value={reference} onChange={e => setReference(e.target.value)} placeholder="UPI reference (UTR)" aria-label="UPI reference" />}
+      {problem && <p style={s.payNote}>{problem}</p>}
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="button" onClick={pay} disabled={!!problem || busy} style={s.payGo}>{busy ? 'Paying out…' : `Pay out ${paise > 0 ? rupees(paise) : ''}`}</button>
+        <button type="button" onClick={() => setOpen(false)} disabled={busy}>Cancel</button>
+      </div>
+    </div>
+  )
 }

@@ -137,6 +137,12 @@ export async function searchCustomers(q) {
 }
 
 /** Name, GSTIN and address -- a business buyer's tax invoices carry them. null clears one. */
+/** A manager pays store credit out in money (3 Dec): cash from the open drawer, or UPI with its reference. */
+export async function payOutCredit(id, body) {
+  const { data } = await api.post(`/customers/${id}/credit/payout`, body)
+  return data.data
+}
+
 export async function saveCustomerDetails(id, details) {
   const { data } = await api.patch(`/customers/${id}`, details)
   return data.data

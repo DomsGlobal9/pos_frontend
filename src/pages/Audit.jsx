@@ -60,6 +60,7 @@ const LABEL = {
   'sale.offers_applied': 'Offers applied',
   'items.imported': 'Items imported from a file',
   'receipt.sent': 'Bill sent to the customer',
+  'credit.paid_out': 'Store credit paid out in money',
   'order.handed_over_with_due': 'Kept order handed over with money still owed',
   'order.written_off': 'Balance written off as never paid',
   'api_key.created': 'Key made for your other software',

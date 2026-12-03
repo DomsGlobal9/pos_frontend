@@ -3,7 +3,7 @@ title: Points and store credit
 summary: Customers earn points on what they pay and can pay with them; store credit is money the shop owes them. Both are kept by Inventory, checked live at the till, and printed on the bill once Inventory has the bill.
 for: Everyone
 minutes: 2
-keywords: points loyalty earn redeem balance store credit wallet credit note money owed to customer
+keywords: points loyalty earn redeem balance store credit wallet credit note money owed to customer pay out cash refund credit
 ---
 
 ## Paying with points or store credit
@@ -32,4 +32,13 @@ How many points a rupee earns, and what a point is worth, are set in Inventory. 
 ## Returns
 
 Points spent on something that comes back go back as points. A return of something bought with store
-credit gives store credit, never cash.
+credit gives that part back as store credit, by itself; only what was paid in money can go back as money.
+
+## Paying store credit out in money
+
+A customer with store credit who wants the money instead: a **manager or the owner** opens their customer
+page and presses **Pay out in money** under the store credit. Type the amount (it starts at the whole
+balance), choose **Cash** — it comes out of the open drawer — or **UPI** with the reference of the money
+sent, and confirm. Their credit goes down by it, and the line reads *Paid out in cash* (or UPI). A cashier
+does not see the button. In a shop connected to Inventory, the money is paid out through Inventory, which
+keeps the balance.
