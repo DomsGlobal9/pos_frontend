@@ -23,6 +23,11 @@ const inr = (p) => `${p < 0 ? '-' : ''}₹${(Math.abs(p) / 100).toLocaleString('
 /** The shop's initials when it has no logo yet, as on the PDF: "Lakshmi Silks" -> "LS". */
 const initialsOf = (name) => String(name ?? '').split(/\s+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'S'
 const when = (d) => new Date(d).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' })
+const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+// A kept bill's state in the same words as the PDF (invoice.ts).
+const keptStatus = (sale) => sale.handoverDuePaise
+  ? (sale.owedPaise > 0 ? 'On credit' : (sale.payments ?? []).some(p => p.status === 'WRITTEN_OFF') ? 'Balance written off' : 'Credit paid in full')
+  : (sale.fulfilment === 'HANDED_OVER' ? 'Collected' : 'Kept for collection')
 
 const ONES = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen']
 const TENS = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety']
@@ -193,6 +198,12 @@ export default function PublicReceipt() {
           <div style={s.notes}>
             <div><div style={s.label}>Amount in words</div><div style={s.strong}>{inWords(sale.totalPaise)}</div></div>
             {sale.exchangedFrom && <p style={s.p}>Exchange against {sale.exchangedFrom.originalInvoiceNo}, credit note {sale.exchangedFrom.creditNoteNo}.</p>}
+            {(sale.returns ?? []).map(r => <p key={r.creditNoteNo} style={s.p}>Returned: credit note {r.creditNoteNo}, {inr(r.totalPaise)} on {day(r.createdAt)}.</p>)}
+            {sale.kind === 'KEPT' && <div>
+              <div style={{ ...s.strong, color: 'var(--good)' }}>{keptStatus(sale)}</div>
+              {sale.note && <div style={s.soft}>{sale.note}</div>}
+              {sale.promisedAt && sale.fulfilment !== 'HANDED_OVER' && <div>Collect on {new Date(sale.promisedAt).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</div>}
+            </div>}
             {sale.savedPaise > 0 && <p style={{ ...s.p, color: 'var(--good)', fontWeight: 600 }}>You saved {inr(sale.savedPaise)} on this bill.</p>}
             {(sale.pointsEarned || sale.pointsUsed) ? <p style={s.p}>Points: {[sale.pointsUsed ? `${sale.pointsUsed} used` : '', sale.pointsEarned ? `${sale.pointsEarned} earned` : '', sale.pointsBalanceAfter != null ? `balance ${sale.pointsBalanceAfter}` : ''].filter(Boolean).join(', ')}</p> : null}
           </div>

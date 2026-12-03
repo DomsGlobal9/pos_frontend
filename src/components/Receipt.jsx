@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 import QRCode from 'qrcode'
 import { useQueryClient } from '@tanstack/react-query'
 import { FileDown, MessageCircle, Printer } from 'lucide-react'
-import { api, rupees, markPrinted, messageFor, sendReceiptWhatsApp } from '../lib/api.js'
+import { api, rupees, inr, markPrinted, messageFor, sendReceiptWhatsApp } from '../lib/api.js'
 import { newOnceKey } from '../lib/basket.js'
 import { qtyText, perUnitPaise, unitOfLine } from '../lib/units.js'
 import { waLink } from '../lib/whatsapp.js'
@@ -164,7 +164,7 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
     return waLink(sale.customer?.phone, [
       shop.shopName ? `*${shop.shopName}*` : null,
       `Invoice ${sale.invoiceNo}`,
-      `Amount: ${rupees(sale.totalPaise)}`,
+      `Amount: ${inr(sale.totalPaise)}`,
       '',
       sale.receiptUrl ? `See your invoice: ${sale.receiptUrl}` : null,
       '',

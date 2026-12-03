@@ -541,6 +541,12 @@ export function rupees(paise) {
   return `${negative ? '−' : ''}₹${text}`
 }
 
+/** Rupees with paise always shown, as on the invoice and in the messages the shop's WhatsApp sends: ₹1,299.00. */
+export function inr(paise) {
+  if (paise === null || paise === undefined) return ''
+  return `${paise < 0 ? '-' : ''}₹${(Math.abs(paise) / 100).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+}
+
 // ---- Connections: keys, webhooks, import, export. WF-INTEGRATIONS-01.
 const got = (p) => p.then(r => r.data.data)
 // The Boutique app billing at this shop through POS (20 Nov).

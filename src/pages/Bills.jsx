@@ -117,7 +117,7 @@ export default function Bills() {
   )
 }
 
-const pretty = (m) => ({ CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CHEQUE: 'Cheque', UPI: 'UPI', CARD: 'Card', CREDIT: 'Store credit', POINTS: 'Points', BALANCE: 'Balance', EXCHANGE: 'Exchange credit' }[m] ?? m)
+const pretty = (m) => ({ CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CHEQUE: 'Cheque', UPI: 'UPI', CARD: 'Card', CREDIT: 'Store credit', POINTS: 'Points', BALANCE: 'Balance', EXCHANGE: 'Exchange credit', VOUCHER: 'Gift voucher' }[m] ?? m)
 
 function dateRange(when) {
   if (!when) return {}

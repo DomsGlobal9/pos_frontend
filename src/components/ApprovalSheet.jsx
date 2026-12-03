@@ -2,6 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { rupees } from '../lib/api.js'
 import useEscape from '../lib/useEscape.js'
 
+// How a payment is named in a sentence (3 Dec: the sheet said "₹500 BANK_TRANSFER").
+const PAID_BY = { CASH: 'cash', UPI: 'UPI payment', CARD: 'card payment', BANK_TRANSFER: 'bank transfer', CHEQUE: 'cheque', VOUCHER: 'gift voucher payment', CREDIT: 'store credit', POINTS: 'points', EXCHANGE: 'exchange credit', BALANCE: 'balance' }
+
 /**
  * A manager saying yes, in place. POS-APR-001, -002, -003, -006.
  *
@@ -110,7 +113,7 @@ function describe(need) {
     return `Refunding ${rupees(need.totalPaise)} on ${need.invoiceNo}. Cashiers need a manager for any return.`
   }
   if (need.kind === 'PAYMENT_VOID') {
-    return `Marking ${rupees(need.amountPaise)} ${need.method} on ${need.invoiceNo} as never arrived. ` +
+    return `Marking the ${rupees(need.amountPaise)} ${PAID_BY[need.method] ?? 'payment'} on ${need.invoiceNo} as never arrived. ` +
       'The customer will owe it again.'
   }
   if (need.kind === 'RETURN_OUTSIDE_WINDOW') {

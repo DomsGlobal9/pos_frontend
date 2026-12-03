@@ -9,7 +9,7 @@ import { Link, useOutletContext, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
-import { loadCreditNote, rupees, messageFor, sendCreditNote, loadCreditNoteSends } from '../lib/api.js'
+import { loadCreditNote, rupees, inr, messageFor, sendCreditNote, loadCreditNoteSends } from '../lib/api.js'
 import { SEND, sendsRefetch } from './BillDetail.jsx'
 import { paperWidthMm } from '../lib/device.js'
 
@@ -24,6 +24,8 @@ import { paperWidthMm } from '../lib/device.js'
 const HOW = {
   CASH: 'Cash', UPI: 'UPI', CARD: 'Card', STORE_CREDIT: 'Store credit', EXCHANGE: 'Put towards the new bill', VOUCHER: 'Back onto the gift voucher'
 }
+// The same, inside a sentence -- word for word what the shop's WhatsApp sends (receipt-send.service.ts).
+const IN_WORDS = { CASH: 'cash', UPI: 'UPI', CARD: 'card', STORE_CREDIT: 'store credit', EXCHANGE: 'towards the new bill', VOUCHER: 'back onto the gift voucher' }
 
 /** One press, one message: a new key per press, the button held while it goes. */
 function SendCreditNote({ returnId }) {
@@ -98,11 +100,18 @@ export default function CreditNote() {
         <div className="doc-tools">
         <button onClick={() => window.print()} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Printer size={16} aria-hidden="true" />Print</button>
         {(() => {
-          const back = note.refunds.map(r => `${rupees(r.amountPaise)} ${HOW[r.method] ?? r.method}`.trim()).join(', ')
-          const href = waLink(note.customer?.phone,
-            `Credit note ${note.creditNoteNo} against bill ${note.originalSale?.invoiceNo ?? ''}: ${rupees(note.totalPaise)} returned` +
-            (back ? ` (${back})` : '') + (note.pointsBack > 0 ? `, ${note.pointsBack} points back` : '') + '.' +
-            (note.refunds.some(r => r.method === 'STORE_CREDIT') && note.customer ? ` Store credit now ${rupees(note.customer.storeCreditPaise)}.` : ''))
+          const back = note.refunds.map(r => `${inr(r.amountPaise)} ${IN_WORDS[r.method] ?? ''}`.trim()).join(', ')
+          // The same words as the message the shop's linked WhatsApp sends (3 Dec, receipt-send.service.ts).
+          const href = waLink(note.customer?.phone, [
+            note.shop?.shopName ? `*${note.shop.shopName}*` : null,
+            `Credit note ${note.creditNoteNo}`,
+            note.originalSale?.invoiceNo ? `Against invoice ${note.originalSale.invoiceNo}` : null,
+            `Amount returned: ${inr(note.totalPaise)}${back ? ` (${back})` : ''}`,
+            note.pointsBack > 0 ? `Points back: ${note.pointsBack}` : null,
+            note.refunds.some(r => r.method === 'STORE_CREDIT') && note.customer ? `Store credit now: ${inr(note.customer.storeCreditPaise)}` : null,
+            '',
+            'Thank you for shopping with us.'
+          ].filter(l => l !== null).join('\n'))
           // From the shop's own number when it is linked (13 Oct), the cashier's phone (Share) otherwise.
           if (whatsappReady && note.customer?.phone) return <SendCreditNote returnId={note.id} />
           return href ? <a href={href} target="_blank" rel="noreferrer" className="btn-like" aria-label="Share on WhatsApp"><MessageCircle size={16} aria-hidden="true" />WhatsApp</a> : null
