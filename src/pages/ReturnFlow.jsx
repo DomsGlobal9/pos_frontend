@@ -206,8 +206,15 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
   const ontoVoucher = Math.min(Math.max(0, giveBack), info.voucherRefundablePaise ?? 0)
   // What was paid with store credit goes back as store credit by itself (3 Dec), in Inventory's proportion --
   // the server works it out (quote.creditBackPaise) and does the same when the return is saved.
+  // On an exchange the share is worked on what is LEFT after the new goods, as Inventory does (3 Dec).
+  const shareOf = (x) => {
+    const b = quote?.creditBasis
+    if (!b || b.creditPaise <= 0 || b.wholePaise <= 0 || x <= 0) return 0
+    const upTo = (v) => Math.floor((b.creditPaise * Math.max(0, Math.min(b.wholePaise, v))) / b.wholePaise)
+    return Math.min(x, Math.max(0, upTo(b.beforePaise + x) - upTo(b.beforePaise)))
+  }
   const ontoCredit = method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && owner
-    ? Math.min(Math.max(0, giveBack - ontoVoucher), quote?.creditBackPaise ?? 0) : 0
+    ? Math.min(Math.max(0, giveBack - ontoVoucher), exchange ? shareOf(giveBack) : (quote?.creditBackPaise ?? 0)) : 0
   const problem = (() => {
     if (selection.length === 0) return 'Choose what is coming back.'
     if (reason.trim().length < 3) return 'Say why it is coming back.'
