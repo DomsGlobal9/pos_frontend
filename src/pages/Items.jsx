@@ -7,6 +7,7 @@ import { Plus } from 'lucide-react'
 import { loadItems, saveItem, setLowStockAt, rupees, messageFor } from '../lib/api.js'
 import StockPanel from '../components/StockPanel.jsx'
 import { BackButton } from '../components/NavLinks.jsx'
+import { askText } from '../components/Ask.jsx'
 
 /**
  * The owner's item list, and the form that adds to it. POS-STAND-003.
@@ -64,10 +65,17 @@ export default function Items() {
   }
 
   async function changeLow() {
-    const typed = window.prompt('An item is "low" when this many or fewer are left:', String(data.lowStockAt ?? 2))
+    // The till's own question box, not the browser's prompt (3 Dec: the one native pop-up left on the screens).
+    const typed = await askText('When is an item running low?', String(data.lowStockAt ?? 2), {
+      note: 'An item shows as low when this many or fewer are left.',
+      inputMode: 'numeric',
+      confirmLabel: 'Save'
+    })
     if (typed === null) return
+    const n = Number(String(typed).trim())
+    if (!String(typed).trim() || !Number.isInteger(n) || n < 0) { toast.error('Type a whole number, like 2.'); return }
     try {
-      await setLowStockAt(Number(typed))
+      await setLowStockAt(n)
       queryClient.invalidateQueries({ queryKey: ['items'] })
     } catch (err) {
       toast.error(messageFor(err))

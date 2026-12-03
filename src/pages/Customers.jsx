@@ -104,7 +104,7 @@ function CreditAllowed({ customer }) {
       confirmLabel: 'Save', placeholder: 'None', inputMode: 'decimal'
     })
     if (typed === null) return
-    const text = typed.trim().replace(/[₹,s]/g, '')
+    const text = typed.trim().replace(/[₹,\s]/g, '')   // 3 Dec: the \s was written "s", dropping the letter s and keeping spaces
     const value = text === '' ? null : Number(text)
     if (value !== null && (!Number.isFinite(value) || value < 0)) { toast.error('That is not an amount.'); return }
     try {

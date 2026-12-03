@@ -574,7 +574,8 @@ function changeFor(row) {
 /** Rupees typed by a person to integer paise. Null for anything that is not a number, so the
  * caller can tell "nothing typed yet" from "zero". */
 function toPaise(text) {
-  const trimmed = String(text ?? '').trim()
+  // "1,299", "₹ 500": the ways a person writes rupees are understood (3 Dec), as on the voucher screen.
+  const trimmed = String(text ?? '').replace(/[₹,\s]/g, '')
   if (!trimmed) return null
   const value = Number(trimmed)
   if (!Number.isFinite(value) || value < 0) return null

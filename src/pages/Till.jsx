@@ -420,7 +420,7 @@ export default function Till() {
     })
     if (typed === null) { refocus(); return }
     // Per base unit, in whole paise: Rs 455/m is 455 paise a cm. A per-metre price is kept to whole rupees.
-    const value = Math.round(Number(typed) * 100 / per)
+    const value = Math.round(Number(String(typed).replace(/[₹,\s]/g, '')) * 100 / per)   // "1,299", "₹ 500" too (3 Dec)
     if (!Number.isFinite(value) || value <= 0) {
       toast.error('That is not a price.')
       refocus()
@@ -455,7 +455,7 @@ export default function Till() {
       confirmLabel: 'Take it off'
     })
     if (typed === null) { refocus(); return }
-    const text = typed.trim()
+    const text = typed.replace(/[₹,\s]/g, '')   // "1,000", "₹ 500", "10 %" too (3 Dec)
     if (!text) { setBillDiscountPaise(0); refocus(); return }
     const isPercent = text.endsWith('%')
     const number = Number(text.replace('%', ''))

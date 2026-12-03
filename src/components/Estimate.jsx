@@ -1,4 +1,4 @@
-import { rupees } from '../lib/api.js'
+import { rupees, inr } from '../lib/api.js'
 import { createPortal } from 'react-dom'
 import { usePageFit } from '../lib/printPage.js'
 import { paperWidthMm } from '../lib/device.js'
@@ -44,10 +44,17 @@ export default function Estimate({ shop, lines, totals, offers, customer, onClos
           <span style={{ flex: 1 }} />
           <button onClick={() => window.print()} style={s.primary}>Print</button>
           {(() => {
-            const href = customer && waLink(customer.phone,
-              `Estimate from ${shop?.shopName ?? 'the shop'}, valid until ${day(until)}:\n` +
-              lines.map(l => `${qtyText(l.qty, l.unit)} x ${[l.name, l.colour, l.size].filter(Boolean).join(', ')} - ${rupees(lineTotal(l, offers))}`).join('\n') +
-              `\nEstimated total ${rupees(totals.totalPaise)} (incl. all taxes). Not a bill.`)
+            // Laid out like the bill and credit-note messages (3 Dec): the shop first, a line each, paise shown.
+            const href = customer && waLink(customer.phone, [
+              `*${shop?.shopName ?? 'The shop'}*`,
+              `Estimate, valid until ${day(until)}`,
+              '',
+              ...lines.map(l => `${qtyText(l.qty, l.unit)} x ${[l.name, l.colour, l.size].filter(Boolean).join(', ')}: ${inr(lineTotal(l, offers))}`),
+              ...(totals.discountPaise > 0 ? [`Discount: -${inr(totals.discountPaise)}`] : []),
+              '',
+              `Estimated total: ${inr(totals.totalPaise)} (incl. all taxes)`,
+              'This is an estimate, not a bill.'
+            ].join('\n'))
             return href ? <a href={href} target="_blank" rel="noreferrer">WhatsApp</a> : null
           })()}
           <button onClick={onClose}>Close</button>

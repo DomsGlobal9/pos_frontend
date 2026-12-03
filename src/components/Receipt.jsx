@@ -165,6 +165,9 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
       shop.shopName ? `*${shop.shopName}*` : null,
       `Invoice ${sale.invoiceNo}`,
       `Amount: ${inr(sale.totalPaise)}`,
+      // Money still owed: what was paid and what is left, as the shop's WhatsApp says it (3 Dec).
+      sale.owedPaise > 0 ? `Paid: ${inr(sale.totalPaise - sale.owedPaise)}` : null,
+      sale.owedPaise > 0 ? `Balance due: ${inr(sale.owedPaise)}` : null,
       '',
       sale.receiptUrl ? `See your invoice: ${sale.receiptUrl}` : null,
       '',
@@ -277,7 +280,7 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
             {sale.buyerAddress && <div style={{ whiteSpace: 'pre-line' }}>{sale.buyerAddress}</div>}
             {sale.buyerGstin
               ? <div>GSTIN {sale.buyerGstin}</div>
-              : stateOf(shop.gstin) && <div>State {stateOf(shop.gstin)}</div>}
+              : stateOf(shop.gstin) && !(sale.lines ?? []).some(l => (l.igstPaise ?? 0) > 0) && <div>State {stateOf(shop.gstin)}</div>}
           </>
         )}
 

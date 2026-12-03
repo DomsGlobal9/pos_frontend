@@ -92,7 +92,8 @@ export default function PublicReceipt() {
   const byHand = sale.discountPaise - offers
   const igst = lines.reduce((n, l) => n + (l.igstPaise ?? 0), 0)
   const change = (sale.payments ?? []).reduce((n, p) => n + (p.changePaise ?? 0), 0)
-  const state = stateOf(shop.gstin)
+  // Place of supply: the shop's state, or for an IGST bill the buyer's (from their GSTIN), as on the PDF (3 Dec).
+  const state = igst > 0 ? (sale.buyerGstin ? stateOf(sale.buyerGstin) : null) : stateOf(shop.gstin)
   const pdf = `${API}/public/receipts/${token}/pdf`
   const who = sale.buyerName || sale.customer?.name
 

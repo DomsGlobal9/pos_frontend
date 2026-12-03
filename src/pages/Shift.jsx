@@ -387,7 +387,7 @@ const Line = ({ label, value }) => (
 )
 
 function toPaise(text) {
-  const t = String(text ?? '').trim()
+  const t = String(text ?? '').replace(/[₹,\s]/g, '')   // "1,299" and "₹ 500" too (3 Dec)
   if (!/^\d+(\.\d{1,2})?$/.test(t)) return null
   return Math.round(Number(t) * 100)
 }
