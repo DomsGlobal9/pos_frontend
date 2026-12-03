@@ -5,7 +5,7 @@ for: The owner
 minutes: 2
 app: /settings
 appLabel: Settings
-keywords: settings shop name address phone gstin footer discount limit return window upi id vpa qr gst registration composition logo bill shop details owner
+keywords: settings shop name address phone gstin footer discount limit return window refund limit upi id vpa qr gst registration composition logo bill shop details owner
 ---
 
 **More → Settings**. Only the owner can change these.
@@ -14,7 +14,7 @@ keywords: settings shop name address phone gstin footer discount limit return wi
 
 The **shop name**, **phone**, **address**, **GSTIN** and the **line at the bottom of the bill**, as every
 bill prints them; the **most a cashier can take off** without a manager (in %); and how many days
-**returns** are taken (empty: any time). Change what you need and **Save**.
+**returns** are taken (empty: any time), and the **most a cashier refunds without a manager** (in rupees; empty: a manager approves every return). Change what you need and **Save**.
 
 A GSTIN is checked as you save it: one wrong character is caught here. Its first two digits are your
 state, which decides CGST + SGST or IGST on every bill from now on.

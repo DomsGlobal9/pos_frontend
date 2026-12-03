@@ -6,7 +6,8 @@ import { setShopDetails, messageFor } from '../lib/api.js'
 
 /**
  * The shop's own details, for a shop without Inventory (28 Oct): what every bill prints at the top and
- * bottom, the most a cashier takes off without a manager, and how long returns are taken. Before this
+ * bottom, the most a cashier takes off without a manager, how long returns are taken, and (3 Dec) the most
+ * a cashier pays back on a return alone. Before this
  * they were "set up by ScaleEzy". Bills already given out keep the details they were issued with.
  * Connected shops get these from Inventory and see them here, read-only.
  */
@@ -16,7 +17,9 @@ export default function ShopDetailsSettings({ shop, owner, connected }) {
   const initial = () => ({
     shopName: now.shopName ?? '', address: now.address ?? '', phone: now.phone ?? '', gstin: now.gstin ?? '',
     receiptFooter: now.receiptFooter ?? '', manualDiscountMaxPercent: String(now.manualDiscountMaxPercent ?? 0),
-    returnWindowDays: now.returnWindowDays === null || now.returnWindowDays === undefined ? '' : String(now.returnWindowDays)
+    returnWindowDays: now.returnWindowDays === null || now.returnWindowDays === undefined ? '' : String(now.returnWindowDays),
+    // In rupees on screen, paise underneath (3 Dec). Empty: a manager approves every cashier return.
+    returnStaffMax: now.returnStaffMaxPaise === null || now.returnStaffMaxPaise === undefined ? '' : String(now.returnStaffMaxPaise / 100)
   })
   const [form, setForm] = useState(null)
   const [busy, setBusy] = useState(false)
@@ -27,12 +30,15 @@ export default function ShopDetailsSettings({ shop, owner, connected }) {
 
   async function save(e) {
     e.preventDefault()
+    const staffMax = f.returnStaffMax.replace(/[₹,\s]/g, '')
+    if (staffMax !== '' && !/^\d+(\.\d{1,2})?$/.test(staffMax)) { toast.error('Type the refund limit in rupees, like 2000, or leave it empty.'); return }
     setBusy(true)
     try {
       await setShopDetails({
         shopName: f.shopName, address: f.address, phone: f.phone, gstin: f.gstin, receiptFooter: f.receiptFooter,
         manualDiscountMaxPercent: Number(f.manualDiscountMaxPercent || 0),
-        returnWindowDays: f.returnWindowDays.trim() === '' ? null : Number(f.returnWindowDays)
+        returnWindowDays: f.returnWindowDays.trim() === '' ? null : Number(f.returnWindowDays),
+        returnStaffMaxPaise: staffMax === '' ? null : Math.round(Number(staffMax) * 100)
       })
       toast.success('Saved. Bills from now on print these; bills already given out keep theirs.')
       queryClient.invalidateQueries({ queryKey: ['shop'] })
@@ -68,6 +74,7 @@ export default function ShopDetailsSettings({ shop, owner, connected }) {
         {field('receiptFooter', 'Line at the bottom of the bill', { maxLength: 160 })}
         {field('manualDiscountMaxPercent', 'Most a cashier can take off without a manager (%)', { inputMode: 'numeric' })}
         {field('returnWindowDays', 'Returns taken for (days; empty = any time)', { inputMode: 'numeric' })}
+        {field('returnStaffMax', 'Most a cashier refunds without a manager (₹; empty = a manager every time)', { inputMode: 'decimal', placeholder: 'A manager every time' })}
         {!readOnly && (
           <div style={s.actions}>
             <button type="submit" style={s.primary} disabled={busy || !editing}>{busy ? 'Saving…' : 'Save'}</button>

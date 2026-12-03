@@ -1,7 +1,7 @@
 ---
 title: Exchange for something else
 summary: What comes back pays for the new pieces. The customer pays the difference if the new ones cost more, or gets it back if they cost less — one credit note and one new bill, both by the till.
-for: Managers and the owner; a cashier with a manager's PIN
+for: Managers and the owner; a cashier alone up to the shop's refund limit, or with a manager's PIN above it
 minutes: 3
 app: /bills/:id/exchange
 appLabel: Exchange

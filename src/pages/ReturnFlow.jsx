@@ -412,6 +412,10 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
           ? ` — past the ${info.window.days}-day return window.`
           : info.window.days === null ? ' · this shop takes returns any time.' : ` · returns within ${info.window.days} days.`}
         {info.approvalNeeded && ' A manager will need to approve it.'}
+        {/* A cashier with a refund limit (3 Dec): said against what this return comes to, as it changes. */}
+        {!info.approvalNeeded && info.approvalAbovePaise != null && (credit > info.approvalAbovePaise
+          ? ` Over ${rupees(info.approvalAbovePaise)}: a manager will need to approve it.`
+          : ` You can refund up to ${rupees(info.approvalAbovePaise)} on your own.`)}
       </p>
 
       <section style={s.section}>

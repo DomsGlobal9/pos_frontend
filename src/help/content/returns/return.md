@@ -32,8 +32,10 @@ Choose the **Refund method**: cash, UPI, card or store credit. The till only off
 
 ## 4. Approve and finish
 
-Press **Record return**. A cashier is asked for a manager's PIN (*Cashiers need a manager for any return*). A manager or the owner
-goes straight through. After the shop's return window it is recorded as a late return, with the reason. The window is 7 days unless
+Press **Record return**. A cashier records it alone up to the shop's **refund limit**, if the owner set one (Settings → Shop details,
+or Inventory's *A salesperson may pay back up to* for a connected shop); store credit counts towards it, points do not. Above the
+limit, or when no limit is set, a cashier is asked for a manager's PIN. The return screen says which, as the return changes.
+A manager or the owner goes straight through. After the shop's return window it is recorded as a late return, with the reason. The window is 7 days unless
 the owner set another in Inventory (Settings → Returns and exchanges); left empty there, returns have no limit.
 Days are counted as full 24 hours from the bill's time, the same as Inventory: with 7, a bill is late from
 exactly 8 × 24 hours after it was made.

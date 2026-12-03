@@ -17,7 +17,7 @@ cashier stays signed in and the bill stays as it was. The approval is recorded w
 |---|---|
 | A discount above the shop's limit | Managers, owner |
 | Changing an item's price | Managers, owner |
-| Any return or refund | Managers, owner |
+| A return or refund by a cashier: above the shop's refund limit, or any when no limit is set | Managers, owner |
 | A return after the return window | Managers, owner |
 | Taking cash out of the drawer | Managers, owner |
 | Marking a UPI as never arrived | Managers, owner |

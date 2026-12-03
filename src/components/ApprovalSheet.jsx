@@ -110,7 +110,10 @@ function describe(need) {
     return `Taking ${rupees(need.amountPaise)} out of the drawer for "${need.forWhat}".`
   }
   if (need.kind === 'RETURN') {
-    return `Refunding ${rupees(need.totalPaise)} on ${need.invoiceNo}. Cashiers need a manager for any return.`
+    // The shop's cashier refund limit (3 Dec), when it has one: this return is over it.
+    return need.staffMaxPaise != null
+      ? `Refunding ${rupees(need.totalPaise)} on ${need.invoiceNo}. Cashiers refund up to ${rupees(need.staffMaxPaise)} on their own.`
+      : `Refunding ${rupees(need.totalPaise)} on ${need.invoiceNo}. Cashiers need a manager for any return.`
   }
   if (need.kind === 'PAYMENT_VOID') {
     return `Marking the ${rupees(need.amountPaise)} ${PAID_BY[need.method] ?? 'payment'} on ${need.invoiceNo} as never arrived. ` +
