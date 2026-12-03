@@ -368,7 +368,9 @@ export function OrderDetail() {
           upi={{ upiId: shop?.shop?.upiId, name: shop?.shop?.shopName, note: `Balance on ${data.invoiceNo}` }}
           upiQr={!!(shop?.inventoryConnected && shop?.shop?.upiQrEnabled)}
           totalPaise={data.owedPaise + writtenOffPaise}
-          creditPaise={data.customer?.storeCreditPaise ?? 0}
+          // A connected shop's credit is Inventory's, and is spent on a new bill, not on a balance (the server
+          // refuses it here): no button that could only fail, and never the till's stale copy (3 Dec).
+          creditPaise={shop?.inventoryConnected ? 0 : (data.customer?.storeCreditPaise ?? 0)}
           onCancel={() => setCollecting(null)}
           onConfirm={(payments) => collect(payments)}
         />

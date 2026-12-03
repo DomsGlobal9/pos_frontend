@@ -237,7 +237,7 @@ export function CustomerDetail() {
       {/* POS-CUST-012. Only when there is some, with the reason under it. */}
       {(data.storeCreditPaise > 0 || data.creditHistory?.length > 0) && (
         <section>
-          <h2 style={s.heading}>Store credit: {rupees(data.storeCreditPaise)}</h2>
+          <h2 style={s.heading}>Store credit: {data.storeCreditPaise == null ? 'Inventory did not answer just now' : rupees(data.storeCreditPaise)}</h2>
           <ul style={s.list} className="card-list">
             {data.creditHistory.map(entry => (
               <li key={entry.id} style={s.creditRow}>

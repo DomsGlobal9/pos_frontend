@@ -204,6 +204,10 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
   // --- what would stop the button, said before it is pressed -----------------------------------
   // What of this goes back onto the gift voucher(s) that paid the bill, whatever way is chosen (19 Oct).
   const ontoVoucher = Math.min(Math.max(0, giveBack), info.voucherRefundablePaise ?? 0)
+  // What was paid with store credit goes back as store credit by itself (3 Dec), in Inventory's proportion --
+  // the server works it out (quote.creditBackPaise) and does the same when the return is saved.
+  const ontoCredit = method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && owner
+    ? Math.min(Math.max(0, giveBack - ontoVoucher), quote?.creditBackPaise ?? 0) : 0
   const problem = (() => {
     if (selection.length === 0) return 'Choose what is coming back.'
     if (reason.trim().length < 3) return 'Say why it is coming back.'
@@ -216,7 +220,7 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
       if (method === 'VOUCHER' && giveBack > ontoVoucher) {
         return `${rupees(ontoVoucher)} goes back onto the gift voucher by itself. Choose how the other ${rupees(giveBack - ontoVoucher)} goes back.`
       }
-      if (method !== 'STORE_CREDIT' && method !== 'VOUCHER' && giveBack - ontoVoucher > info.moneyRefundablePaise) {
+      if (method !== 'STORE_CREDIT' && method !== 'VOUCHER' && giveBack - ontoVoucher - ontoCredit > info.moneyRefundablePaise) {
         return info.moneyRefundablePaise === 0
           ? 'Nothing on this bill was paid in money. Give it as store credit.'
           : `Only ${rupees(info.moneyRefundablePaise)} of this bill was paid in money. Give it as store credit.`
@@ -385,7 +389,7 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
       )}
       {method === 'STORE_CREDIT' && (
         owner
-          ? <p style={s.muted}>Goes to {owner.name || owner.phoneMasked || owner.phoneDisplay}, who has {rupees(owner.storeCreditPaise ?? 0)} now.</p>
+          ? <p style={s.muted}>Goes to {owner.name || owner.phoneMasked || owner.phoneDisplay}{owner.storeCreditPaise != null ? `, who has ${rupees(owner.storeCreditPaise)} now` : ''}.</p>
           : <button type="button" onClick={() => setAskCustomer(true)}>+ Add customer for the credit</button>
       )}
       {ontoVoucher > 0 && (
@@ -394,7 +398,12 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
           {giveBack > ontoVoucher && method && method !== 'VOUCHER' ? ` The other ${rupees(giveBack - ontoVoucher)}: ${MONEY[method].toLowerCase()}.` : ''}
         </p>
       )}
-      {method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && info.moneyRefundablePaise < info.totalPaise && (
+      {ontoCredit > 0 ? (
+        <p style={s.muted} role="status">
+          {rupees(ontoCredit)} goes back as store credit by itself, because it was paid with credit.
+          {giveBack - ontoVoucher - ontoCredit > 0 ? ` The other ${rupees(giveBack - ontoVoucher - ontoCredit)}: ${MONEY[method].toLowerCase()}.` : ''}
+        </p>
+      ) : method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && info.moneyRefundablePaise < info.totalPaise && (
         <p style={s.muted}>Up to {rupees(info.moneyRefundablePaise)} of this bill can go back as money.</p>
       )}
     </section>

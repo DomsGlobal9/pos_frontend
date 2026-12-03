@@ -108,7 +108,7 @@ export default function CreditNote() {
             note.originalSale?.invoiceNo ? `Against invoice ${note.originalSale.invoiceNo}` : null,
             `Amount returned: ${inr(note.totalPaise)}${back ? ` (${back})` : ''}`,
             note.pointsBack > 0 ? `Points back: ${note.pointsBack}` : null,
-            note.refunds.some(r => r.method === 'STORE_CREDIT') && note.customer ? `Store credit now: ${inr(note.customer.storeCreditPaise)}` : null,
+            note.refunds.some(r => r.method === 'STORE_CREDIT') && note.customer?.storeCreditPaise != null ? `Store credit now: ${inr(note.customer.storeCreditPaise)}` : null,
             '',
             'Thank you for shopping with us.'
           ].filter(l => l !== null).join('\n'))
@@ -130,7 +130,8 @@ export default function CreditNote() {
       )}
 
 
-      {note.customer && note.refunds.some(r => r.method === 'STORE_CREDIT') && (
+      {/* null: a connected shop's balance, and Inventory did not answer -- said nothing rather than a wrong figure (3 Dec). */}
+      {note.customer && note.customer.storeCreditPaise != null && note.refunds.some(r => r.method === 'STORE_CREDIT') && (
         <p style={s.credit} className="no-print">
           {note.customer.name || note.customer.phoneMasked} now has {rupees(note.customer.storeCreditPaise)} of
           store credit.
