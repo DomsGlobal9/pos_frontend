@@ -203,7 +203,7 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
 
   // --- what would stop the button, said before it is pressed -----------------------------------
   // What of this goes back onto the gift voucher(s) that paid the bill, whatever way is chosen (19 Oct).
-  const ontoVoucher = Math.min(Math.max(0, giveBack), info.voucherRefundablePaise ?? 0)
+  const plainOntoVoucher = Math.min(Math.max(0, giveBack), info.voucherRefundablePaise ?? 0)
   // What was paid with store credit goes back as store credit by itself (3 Dec), in Inventory's proportion --
   // the server works it out (quote.creditBackPaise) and does the same when the return is saved.
   // On an exchange the share is worked on what is LEFT after the new goods, as Inventory does (3 Dec).
@@ -213,12 +213,26 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
     const upTo = (v) => Math.floor((b.creditPaise * Math.max(0, Math.min(b.wholePaise, v))) / b.wholePaise)
     return Math.min(x, Math.max(0, upTo(b.beforePaise + x) - upTo(b.beforePaise)))
   }
-  const ontoCredit = method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && owner
-    ? Math.min(Math.max(0, giveBack - ontoVoucher), exchange ? shareOf(giveBack) : (quote?.creditBackPaise ?? 0)) : 0
+  // An exchange of a voucher-paid bill (3 Dec, as agreed with Inventory): the credit share first, then ALL the
+  // rest back onto the voucher by itself -- nothing to choose. Inventory cannot record part voucher, part money
+  // on an exchange yet, so a rest bigger than the voucher paid is said here, before the button (the server
+  // refuses it with the same words).
+  const voucherExchange = exchange && giveBack > 0 && (info.voucherRefundablePaise ?? 0) > 0
+  const exchangeCredit = voucherExchange && owner ? Math.min(giveBack, shareOf(giveBack)) : 0
+  const exchangeSplit = voucherExchange && giveBack - exchangeCredit > info.voucherRefundablePaise
+  const ontoVoucher = voucherExchange ? (exchangeSplit ? 0 : giveBack - exchangeCredit) : plainOntoVoucher
+  const ontoCredit = voucherExchange ? (exchangeSplit ? 0 : exchangeCredit)
+    : method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && owner
+      ? Math.min(Math.max(0, giveBack - ontoVoucher), exchange ? shareOf(giveBack) : (quote?.creditBackPaise ?? 0)) : 0
   const problem = (() => {
     if (selection.length === 0) return 'Choose what is coming back.'
     if (reason.trim().length < 3) return 'Say why it is coming back.'
     if (exchange && newLines.length === 0) return 'Choose what they are taking instead.'
+    if (voucherExchange) {
+      return exchangeSplit
+        ? `${rupees(giveBack - exchangeCredit)} would go back part onto the gift voucher and part as money, and an exchange cannot do that yet. Take this as a return, then ring up the new goods as a new bill.`
+        : null
+    }
     if (giveBack > 0) {
       if (!method) return exchange ? `Choose how to give back ${rupees(giveBack)}.` : 'Choose how the money goes back.'
       if ((method === 'UPI' || method === 'CARD') && !reference.trim()) return `Add the ${MONEY[method]} refund reference.`
@@ -271,7 +285,7 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
   }
 
   function payload(extra = {}) {
-    const refund = giveBack > 0 && method
+    const refund = giveBack > 0 && method && !voucherExchange
       ? { method, ...(reference.trim() ? { reference: reference.trim() } : {}) }
       : undefined
     const base = {
@@ -381,20 +395,22 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
           Only {rupees(giveBack)} is refunded here.
         </p>
       )}
-      <div style={s.choices} role="group" aria-label="Refund method">
-        {info.refundMethods.map(m => (
-          <button key={m} type="button" aria-pressed={method === m}
-            style={{ ...s.choice, ...(method === m ? s.choiceOn : null) }}
-            onClick={() => { setMethod(m); setReference('') }}>
-            {MONEY[m]}
-          </button>
-        ))}
-      </div>
-      {(method === 'UPI' || method === 'CARD') && (
+      {!voucherExchange && (
+        <div style={s.choices} role="group" aria-label="Refund method">
+          {info.refundMethods.map(m => (
+            <button key={m} type="button" aria-pressed={method === m}
+              style={{ ...s.choice, ...(method === m ? s.choiceOn : null) }}
+              onClick={() => { setMethod(m); setReference('') }}>
+              {MONEY[m]}
+            </button>
+          ))}
+        </div>
+      )}
+      {!voucherExchange && (method === 'UPI' || method === 'CARD') && (
         <input value={reference} onChange={e => setReference(e.target.value)}
           placeholder={`${MONEY[method]} refund reference`} aria-label="Refund reference" />
       )}
-      {method === 'STORE_CREDIT' && (
+      {!voucherExchange && method === 'STORE_CREDIT' && (
         owner
           ? <p style={s.muted}>Goes to {owner.name || owner.phoneMasked || owner.phoneDisplay}{owner.storeCreditPaise != null ? `, who has ${rupees(owner.storeCreditPaise)} now` : ''}.</p>
           : <button type="button" onClick={() => setAskCustomer(true)}>+ Add customer for the credit</button>
