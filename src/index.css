@@ -633,3 +633,176 @@ button.back-link { background: none; box-shadow: none; cursor: pointer; }
   }
   .shell-content > * { max-width: none !important; padding: 0 !important; margin: 0 !important; }
 }
+
+/*
+ * A DOCUMENT AS A SCREEN (components/DocView.jsx, 7 Dec: "not like A4 sheets"). The bill and the credit note
+ * read as screens; the one strong element is the total card. The 80 mm paper sits at the side as a printout
+ * preview, and is the only thing that prints.
+ */
+.dv-page { height: 100%; overflow: auto; background: var(--bg); }
+.dv-wrap { max-width: 1240px; margin: 0 auto; padding: 14px 24px 40px; display: grid; gap: 16px; }
+.dv-crumb { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-left: -6px; }
+.dv-crumb .doc-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* The header and the body share one column template, so every box on the right has the same edges (7 Dec). */
+.dv-page { --dv-side: 360px; }
+.dv-hero { display: grid; grid-template-columns: minmax(0, 1fr) var(--dv-side); gap: 16px; align-items: stretch; }
+.dv-id {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 20px 22px; display: grid; gap: 18px; align-content: start; min-width: 0;
+}
+.dv-id-top { display: grid; gap: 4px; min-width: 0; }
+.dv-kind { font-size: 13px; font-weight: 600; color: var(--brand-deep); }
+.dv-title { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+.dv-number { margin: 0; font-size: 28px; line-height: 1.15; font-weight: 750; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.dv-facts { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 24px; }
+.dv-fact { min-width: 0; display: grid; gap: 2px; }
+.dv-fact dt { font-size: 12.5px; color: var(--ink-soft); }
+.dv-fact dd { margin: 0; font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
+.dv-fact dd a { color: var(--brand-deep); text-decoration: none; }
+.dv-fact dd a:hover { text-decoration: underline; }
+.dv-tools { display: flex; gap: 8px; flex-wrap: wrap; padding-top: 2px; }
+.dv-tools > * { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; white-space: nowrap; }
+.dv-tools .dv-next { margin-left: auto; min-width: 160px; background: var(--brand-deep); border-color: var(--brand-deep); color: #fff; font-size: 16px; }
+.dv-tools .dv-next:hover { background: var(--brand-hover); }
+
+/* The total: deep green, white figures, a lime pill that says what the amount means now. */
+.dv-total {
+  position: relative; overflow: hidden; border-radius: var(--radius); padding: 22px 24px 20px;
+  background: var(--brand-deep); color: #fff; display: grid; align-content: space-between; gap: 10px; min-height: 168px;
+  box-shadow: var(--shadow-lift);
+}
+.dv-total::after {
+  content: ''; position: absolute; right: -48px; top: -48px; width: 160px; height: 160px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(166, 217, 43, 0.32), rgba(166, 217, 43, 0) 70%); pointer-events: none;
+}
+.dv-total-label { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.74); }
+.dv-total-amount { font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.dv-total-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dv-total-note { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700; background: var(--brand); color: var(--brand-deep); }
+.dv-total.warn .dv-total-note { background: #fcd34d; color: #6b3a07; }
+.dv-total.bad .dv-total-note { background: #fecaca; color: #7f1d1d; }
+.dv-total-extra { font-size: 14px; font-weight: 600; color: rgba(255, 255, 255, 0.9); }
+.dv-total-extra b { color: var(--brand); font-size: 18px; }
+
+.dv-layout { display: grid; grid-template-columns: minmax(0, 1fr) var(--dv-side); gap: 16px; align-items: start; }
+.dv-main { display: grid; gap: 16px; min-width: 0; }
+/* Cards side by side end on one line: equal height, whatever each holds. */
+.dv-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; align-items: stretch; }
+.dv-pair > .dv-card { display: flex; flex-direction: column; }
+.dv-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0; container-type: inline-size; }
+.dv-card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 14px 18px 12px; border-bottom: 1px solid var(--line); }
+.dv-card-head h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; }
+.dv-card-aside { font-size: 13px; color: var(--ink-soft); }
+.dv-card-body { padding: 4px 18px 14px; display: grid; gap: 6px; }
+
+.dv-item { display: grid; grid-template-columns: minmax(0, 1fr) 88px 116px 116px; gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.dv-item:last-child { border-bottom: 0; }
+.dv-item-head { padding: 8px 0; font-size: 12.5px; color: var(--ink-soft); font-weight: 600; }
+.dv-item .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dv-item-qty { text-align: center !important; }
+.dv-item-head .num:nth-child(2) { text-align: center; }
+.dv-item-what { display: grid; gap: 3px; min-width: 0; }
+.dv-item-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.dv-item-sub { font-size: 12.5px; color: var(--ink-soft); display: flex; gap: 10px; flex-wrap: wrap; }
+.dv-off { color: var(--good); font-weight: 600; }
+.dv-item-amount { font-weight: 700; font-size: 15px; }
+.dv-item-fold { display: none; font-size: 13px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+@container (max-width: 560px) {
+  .dv-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .dv-item-qty, .dv-item-price, .dv-item-head .num:nth-child(2), .dv-item-head .num:nth-child(3) { display: none; }
+  .dv-item-fold { display: block; }
+}
+
+.dv-rows { display: grid; }
+.dv-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 7px 0; font-size: 14.5px; }
+.dv-row .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dv-row small { display: block; font-size: 12px; color: var(--ink-soft); font-weight: 400; margin-top: 1px; }
+.dv-row.soft { color: var(--ink-soft); font-size: 13.5px; padding-top: 3px; }
+.dv-row.good .num { color: var(--good); }
+.dv-row.strong { border-top: 1px solid var(--line-strong); margin-top: 6px; padding-top: 12px; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
+.dv-row.warn { margin-top: 6px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warn-tint); color: var(--warn); font-weight: 700; }
+
+.dv-pay { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.dv-pay:last-child { border-bottom: 0; }
+.dv-pay-icon { width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--brand-tint); color: var(--brand-deep); }
+.dv-pay-what { display: grid; gap: 2px; min-width: 0; }
+.dv-pay-name { font-weight: 600; font-size: 14.5px; }
+.dv-pay-note { font-size: 12.5px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.dv-pay-note.warn { color: var(--warn); font-weight: 600; }
+.dv-pay-note.bad { color: var(--bad); font-weight: 600; }
+.dv-pay-amount { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dv-badges { display: flex; gap: 6px; flex-wrap: wrap; padding-top: 8px; }
+.dv-address { display: grid; gap: 3px; padding: 10px 0; font-size: 14.5px; }
+.dv-empty { margin: 8px 0; color: var(--ink-soft); font-size: 14px; }
+/* A list inside a card is already in a box: no second one. */
+.dv-card ul.card-list { border: 0; border-radius: 0; box-shadow: none; background: none; padding: 0 !important; }
+.dv-saved { display: inline-flex; align-items: center; gap: 6px; color: var(--good); font-weight: 700; }
+.dv-banner {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; padding: 14px 18px; border-radius: var(--radius);
+  background: var(--brand-tint); border: 1px solid var(--brand-tint-strong); color: var(--brand-deep); font-size: 14.5px;
+}
+.dv-banner b { font-size: 15.5px; }
+.dv-banner.warn { background: var(--warn-tint); border-color: #f6dfb4; color: var(--warn); }
+
+/* The printout preview: the real paper, at its real width, on a tray. */
+.dv-aside { position: sticky; top: 0; display: grid; gap: 12px; min-width: 0; }
+.dv-paper { background: #ecede7; border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 12px 18px; display: grid; gap: 12px; justify-items: center; }
+.dv-paper-head { justify-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; color: var(--ink); padding: 2px 4px 0; }
+.dv-paper-note { font-weight: 600; color: var(--ink-soft); font-size: 12.5px; text-align: right; }
+.dv-paper .receipt { margin: 0 !important; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 14px 28px -18px rgba(0, 0, 0, 0.35); border-color: transparent !important; }
+
+@media (max-width: 1099px) {
+  .dv-page { --dv-side: 320px; }
+  .dv-layout { grid-template-columns: minmax(0, 1fr); }
+  .dv-aside { position: static; }
+}
+@media (max-width: 860px) {
+  .dv-hero { grid-template-columns: minmax(0, 1fr); }
+  .dv-total { min-height: 0; }
+  .dv-wrap { padding: 12px 16px 32px; }
+}
+
+@media print {
+  .dv-page, .dv-wrap, .dv-layout, .dv-aside, .dv-paper {
+    display: block !important; position: static !important; padding: 0 !important; margin: 0 !important; gap: 0 !important;
+    border: 0 !important; border-radius: 0 !important; background: #fff !important; box-shadow: none !important;
+    max-width: none !important; width: auto !important; height: auto !important; overflow: visible !important;
+    /* Chrome now honours justify-items in block layout too: without this the paper printed centred, 140 mm in (7 Dec). */
+    justify-items: normal !important; justify-content: normal !important; align-items: normal !important;
+  }
+  .dv-paper .receipt { box-shadow: none !important; }
+}
+
+/*
+ * RETURN AND EXCHANGE (pages/ReturnFlow.jsx, 7 Dec): the steps as numbered cards on the left, and on the right
+ * what the cashier says out loud, what it is made of, and the button -- always in view.
+ */
+.rf-page { height: 100%; overflow: auto; background: var(--bg); }
+.rf-wrap { max-width: 1240px; margin: 0 auto; padding: 14px 24px 40px; display: grid; gap: 16px; }
+.rf-head { gap: 10px; }
+.rf-window { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.rf-window.warn { color: var(--warn); font-weight: 600; }
+.rf-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 16px; align-items: start; }
+.rf-steps { display: grid; gap: 16px; min-width: 0; counter-reset: rf-step; }
+/* The number of each step, in front of its heading: the order is the order the cashier works in. */
+.rf-steps > section h2::before {
+  counter-increment: rf-step; content: counter(rf-step);
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center;
+  background: var(--brand-tint-strong); color: var(--brand-deep); font-size: 13.5px; font-weight: 800;
+}
+.rf-side { position: sticky; top: 0; display: grid; gap: 12px; min-width: 0; }
+.rf-say-card { min-height: 150px; }
+.rf-say { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.25; color: rgba(255, 255, 255, 0.92); }
+.rf-say .rf-amount { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; color: #fff; font-variant-numeric: tabular-nums; }
+.rf-say-wait { font-size: 17px; color: rgba(255, 255, 255, 0.8); }
+.rf-act { display: grid; gap: 8px; }
+@media (max-width: 1099px) {
+  .rf-layout { grid-template-columns: minmax(0, 1fr); }
+  /* Stacked: the summary and its button ride at the bottom of the screen, as the old bar did. */
+  .rf-side { position: sticky; bottom: 0; top: auto; padding: 10px 0 4px; background: linear-gradient(to bottom, rgba(245, 246, 242, 0), var(--bg) 18px); }
+  .rf-side > .dv-card { display: none; }
+  .rf-say-card { min-height: 0; padding: 14px 18px; }
+  .rf-say .rf-amount { font-size: 30px; }
+}
+@media (max-width: 860px) { .rf-wrap { padding: 12px 16px 32px; } }

@@ -1,11 +1,12 @@
 import { HEADING, COMPOSITION_DECLARATION, kindOf, stateOf } from '../lib/gst.js'
 import { usePageFit } from '../lib/printPage.js'
 import { Fragment, useEffect, useState } from 'react'
-import { useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import QRCode from 'qrcode'
 import { useQueryClient } from '@tanstack/react-query'
-import { FileDown, MessageCircle, Printer } from 'lucide-react'
+import { CheckCircle2, FileDown, MessageCircle, Printer } from 'lucide-react'
+import { DocPage, DocHeader, TotalCard, Card, ItemsTable, MoneyRows, MoneyLine } from './DocView.jsx'
 import { api, rupees, inr, markPrinted, messageFor, sendReceiptWhatsApp } from '../lib/api.js'
 import { newOnceKey } from '../lib/basket.js'
 import { qtyText, perUnitPaise, unitOfLine } from '../lib/units.js'
@@ -63,7 +64,7 @@ async function openPdf(e, saleId) {
  * `publicView`: the customer's own digital receipt (/r/:token). No print counting, no sending -- it
  * is their copy, opened from the QR on the paper. `pdfHref` is where its PDF comes from.
  */
-export default function Receipt({ sale, onDone, publicView = false, pdfHref, crumb, chips, below }) {
+export default function Receipt({ sale, onDone, publicView = false, pdfHref, crumb, chips, below, lead }) {
   usePageFit('.receipt')
   // Which copy is in the printer's hand right now. Null until Print is pressed.
   const [copyNumber, setCopyNumber] = useState(null)
@@ -175,84 +176,230 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
     ].filter(l => l !== null).join('\n'))
   })()
 
-  return (
-    <div style={s.page} className="print-page">
-      <style>{printCss()}</style>
+  const kind = kindOf(sale)
+  const change = sale.payments.reduce((n, p) => n + (p.changePaise ?? 0), 0)
+  const copyNote = (sale.printCount ?? 0) > 0 ? `Next print is copy ${(sale.printCount ?? 0) + 1}, marked duplicate` : 'Not printed yet'
 
-      <div className="no-print doc-bar">
-        {/* crumb, chips, below: the bill screen's way back, status and history (BillDetail), in one card. */}
-        {crumb && <div className="doc-crumb">{crumb}</div>}
-        <div className="doc-head">
-          <div className="doc-title">
-            <b>{onDone ? `Saved as ${sale.invoiceNo}` : sale.invoiceNo}</b>
-            {chips}
-          </div>
-          <div style={s.muted}>
-            {rupees(sale.totalPaise)} · {new Date(sale.createdAt).toLocaleString('en-IN')}
-            {(sale.printCount ?? 0) > 0 && ` · printed ${sale.printCount} ${sale.printCount === 1 ? 'time' : 'times'}`}
-          </div>
-        </div>
-        <div className="doc-tools">
-          <button onClick={print} disabled={printing} style={s.tool}>
-            <Printer size={16} aria-hidden="true" />
-            {printing ? 'Preparing…' : publicView ? 'Print' : (sale.printCount ?? 0) > 0 ? 'Print again' : 'Print'}
+  const tools = (
+    <>
+      <button onClick={print} disabled={printing}>
+        <Printer size={17} aria-hidden="true" />
+        {printing ? 'Preparing…' : publicView ? 'Print' : (sale.printCount ?? 0) > 0 ? 'Print again' : 'Print'}
+      </button>
+      <a href={pdfHref ?? `${API_BASE}/bills/${sale.id}/receipt.pdf`} target="_blank" rel="noreferrer" className="btn-like"
+        onClick={pdfHref ? undefined : (e) => openPdf(e, sale.id)}>
+        <FileDown size={17} aria-hidden="true" /> PDF
+      </a>
+      {/*
+        * Two different things, and only ever one of them on screen.
+        *
+        * WhatsApp: the till sends it itself, from the shop's own linked number, and the bill
+        * keeps the delivered tick. It needs the WhatsApp service set up AND the shop's number
+        * linked -- and today a number can only be linked in Inventory, so a shop that does not
+        * use Inventory can never have this.
+        *
+        * Share: opens the cashier's own WhatsApp with the message ready. Nothing to set up, no
+        * daily cap, no linked number to get banned, and it works for every shop on its first
+        * day. The service's own module guide names this as the fallback when a shop is not
+        * linked, and for a standalone till it is not a fallback, it is the whole feature.
+        */}
+      {!publicView && sale.customer && (whatsappReady
+        ? (
+          <button onClick={sendWhatsApp} disabled={sending}>
+            <MessageCircle size={17} aria-hidden="true" />
+            {sending ? 'Sending…' : 'WhatsApp'}
           </button>
-          <a href={pdfHref ?? `${API_BASE}/bills/${sale.id}/receipt.pdf`} target="_blank" rel="noreferrer" style={s.toolLink}
-            onClick={pdfHref ? undefined : (e) => openPdf(e, sale.id)}>
-            <FileDown size={16} aria-hidden="true" /> PDF
+        )
+        : shareHref && (
+          <a href={shareHref} target="_blank" rel="noreferrer" className="btn-like">
+            <MessageCircle size={17} aria-hidden="true" /> Share
           </a>
-          {/*
-            * Two different things, and only ever one of them on screen.
-            *
-            * WhatsApp: the till sends it itself, from the shop's own linked number, and the bill
-            * keeps the delivered tick. It needs the WhatsApp service set up AND the shop's number
-            * linked -- and today a number can only be linked in Inventory, so a shop that does not
-            * use Inventory can never have this.
-            *
-            * Share: opens the cashier's own WhatsApp with the message ready. Nothing to set up, no
-            * daily cap, no linked number to get banned, and it works for every shop on its first
-            * day. The service's own module guide names this as the fallback when a shop is not
-            * linked, and for a standalone till it is not a fallback, it is the whole feature.
-            */}
-          {!publicView && sale.customer && (whatsappReady
-            ? (
-              <button onClick={sendWhatsApp} disabled={sending} style={s.tool}>
-                <MessageCircle size={16} aria-hidden="true" />
-                {sending ? 'Sending…' : 'WhatsApp'}
-              </button>
-            )
-            : shareHref && (
-              <a href={shareHref} target="_blank" rel="noreferrer" style={s.toolLink}>
-                <MessageCircle size={16} aria-hidden="true" /> Share
-              </a>
-            )
-          )}
-          {onDone && <button style={s.next} onClick={onDone}>Next sale</button>}
-        </div>
-      </div>
-      {below && <div className="no-print doc-below">{below}</div>}
+        )
+      )}
+      {onDone && <button className="dv-next" onClick={onDone}>Next sale</button>}
+    </>
+  )
 
-      <div style={s.sheet} className="receipt">
-        {isDuplicate && (
-          <div style={s.duplicate}>
-            DUPLICATE &middot; COPY {shownCopy}
+  const customerName = sale.customer && (sale.customer.name || sale.customer.phoneMasked)
+  const facts = [
+    { label: 'Date', value: new Date(sale.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) },
+    sale.cashier?.name && { label: 'Cashier', value: sale.cashier.name },
+    sale.salespersonName && { label: 'Served by', value: sale.salespersonName },
+    sale.counter?.name && { label: 'Counter', value: sale.counter.name },
+    customerName && { label: 'Customer', value: !publicView && sale.customer.id ? <Link to={`/customers/${sale.customer.id}`}>{customerName}</Link> : customerName },
+    sale.buyerName && { label: 'Bill to', value: sale.buyerName },
+    !publicView && (sale.printCount ?? 0) > 0 && { label: 'Printed', value: `${sale.printCount} ${sale.printCount === 1 ? 'time' : 'times'}` }
+  ]
+
+  return (
+    <>
+      <style>{printCss()}</style>
+      <DocPage
+        crumb={crumb}
+        header={
+          <DocHeader
+            kind={onDone ? <span className="dv-saved"><CheckCircle2 size={16} aria-hidden="true" /> Bill saved</span> : KIND_NAME[kind]}
+            number={sale.invoiceNo}
+            chips={chips}
+            facts={facts}
+            tools={tools}
+          />
+        }
+        total={<BillTotal sale={sale} change={onDone ? change : 0} />}
+        paperNote={publicView ? null : copyNote}
+        paper={
+          <div style={s.sheet} className="receipt">
+            {isDuplicate && (
+              <div style={s.duplicate}>
+                DUPLICATE &middot; COPY {shownCopy}
+              </div>
+            )}
+            <SheetHead sale={sale} shop={shop} />
+
+            <Rule />
+
+            <SheetLines sale={sale} />
+
+            <Rule />
+
+            <SheetTotals sale={sale} />
+
+            <SheetStanding sale={sale} />
+
+            <SheetFoot sale={sale} shop={shop} qr={qr} />
           </div>
-        )}
-        <SheetHead sale={sale} shop={shop} />
+        }
+      >
+        {/* `lead`: a screen's own card before the bill -- the order's state and its actions (Orders). */}
+        {lead && <Card title="Order">{lead}</Card>}
+        <BillOnScreen sale={sale} banner={!lead} />
+        {below && <Card title="History">{below}</Card>}
+      </DocPage>
+    </>
+  )
+}
 
-        <Rule />
+const KIND_NAME = { TAX_INVOICE: 'Tax invoice', BILL_OF_SUPPLY: 'Bill of supply', RECEIPT: 'Receipt' }
 
-        <SheetLines sale={sale} />
+/**
+ * The total, and what it means now. Never "paid" for money that did not come: a balance written off is said as
+ * written off (7 Dec, check-write-off-ui -- the first version called it paid in full). A kept order says where it
+ * stands as its printout does (keptHeading); a counter bill says paid, still due, or being checked.
+ */
+function BillTotal({ sale, change }) {
+  const writtenOff = sale.payments.filter(p => p.status === 'WRITTEN_OFF').reduce((n, p) => n + p.amountPaise, 0)
+  const checking = sale.payments.some(p => p.status === 'NEEDS_CHECKING')
+  let note = 'Paid in full'
+  let tone = 'good'
+  if (sale.owedPaise > 0) { note = `${rupees(sale.owedPaise)} still due`; tone = 'warn' }
+  else if (writtenOff > 0) { note = `${rupees(writtenOff)} written off`; tone = 'bad' }
+  else if (checking) { note = 'Payment being checked'; tone = 'warn' }
+  if (sale.kind === 'KEPT') {
+    if (sale.handoverDuePaise) {
+      // A credit sale: the goods went home, the money follows.
+      if (!sale.owedPaise && !writtenOff && !checking) note = 'Credit paid in full'
+      else if (sale.owedPaise > 0) note = `${rupees(sale.owedPaise)} still due on credit`
+    } else {
+      note = `${note}, ${sale.fulfilment === 'HANDED_OVER' ? 'collected' : 'kept for collection'}`
+    }
+  }
+  return (
+    <TotalCard
+      label="Bill total"
+      amountPaise={sale.totalPaise}
+      note={note}
+      tone={tone}
+      extra={change > 0 ? <span className="dv-total-extra">Give back <b>{rupees(change)}</b> change</span> : null}
+    />
+  )
+}
 
-        <Rule />
+/** The bill on screen: its items, the money, how it was paid, and where a kept order stands. Read from what was saved. */
+function BillOnScreen({ sale, banner = true }) {
+  const tax = kindOf(sale) === 'TAX_INVOICE'
+  const offers = sale.offersPaise ?? 0
+  const byHand = sale.discountPaise - offers
+  const igst = sale.lines.reduce((sum, l) => sum + (l.igstPaise ?? 0), 0)
+  const change = sale.payments.reduce((n, p) => n + (p.changePaise ?? 0), 0)
+  const pieces = sale.lines.reduce((n, l) => n + (unitOfLine(l) ? 1 : l.qty), 0)
 
-        <SheetTotals sale={sale} />
+  const rows = sale.lines.map(line => {
+    const unit = unitOfLine(line)
+    return {
+      key: line.id,
+      name: line.description,
+      sub: [
+        line.hsn ? `${String(line.hsn).startsWith('99') ? 'SAC' : 'HSN'} ${line.hsn}` : null,
+        tax ? `GST ${Number(line.taxRate)}%` : null
+      ].filter(Boolean).map(t => <span key={t}>{t}</span>),
+      off: line.discountPaise > 0 ? `${rupees(line.discountPaise)} off` : null,
+      qty: unit ? qtyText(line.qty, unit) : line.qty,
+      price: unit ? `${rupees(perUnitPaise(line.unitPricePaise, unit))} / ${unit.short}` : rupees(line.unitPricePaise),
+      amount: rupees(line.lineTotalPaise)
+    }
+  })
 
-        <SheetStanding sale={sale} />
+  const money = [
+    { label: 'Subtotal', value: rupees(sale.subtotalPaise) },
+    offers > 0 && { label: 'Offers', value: `−${rupees(offers)}`, good: true },
+    byHand > 0 && { label: discountLabel(byHand, sale.subtotalPaise - offers, offers > 0), value: `−${rupees(byHand)}`, good: true },
+    sale.taxPaise > 0 && { label: 'Taxable value', value: rupees(sale.totalPaise - sale.roundOffPaise - sale.taxPaise) },
+    ...(sale.taxPaise > 0 ? byRate(sale.lines).map(g => igst > 0
+      ? { label: `IGST ${g.rate}%`, value: rupees(g.igst), soft: true }
+      : { label: `GST ${g.rate}%`, hint: `CGST ${rupees(g.cgst)} + SGST ${rupees(g.sgst)}`, value: rupees(g.cgst + g.sgst), soft: true }) : []),
+    sale.roundOffPaise !== 0 && { label: 'Round off', value: rupees(sale.roundOffPaise), soft: true },
+    { label: 'Total', value: rupees(sale.totalPaise), strong: true }
+  ]
 
-        <SheetFoot sale={sale} shop={shop} qr={qr} />
+  return (
+    <>
+      {banner && sale.kind === 'KEPT' && (
+        <div className={`dv-banner${sale.owedPaise > 0 ? ' warn' : ''}`}>
+          <b>{keptHeading(sale).charAt(0) + keptHeading(sale).slice(1).toLowerCase()}</b>
+          {sale.promisedAt && sale.fulfilment !== 'HANDED_OVER' && (
+            <span>Collect on {new Date(sale.promisedAt).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          )}
+          {sale.note && <span>{sale.note}</span>}
+        </div>
+      )}
+
+      <Card title="Items" aside={`${sale.lines.length} ${sale.lines.length === 1 ? 'line' : 'lines'}, ${pieces} ${pieces === 1 ? 'piece' : 'pieces'}`}>
+        <ItemsTable rows={rows} />
+      </Card>
+
+      <div className="dv-pair">
+        <Card title="Money">
+          <MoneyRows rows={money} />
+        </Card>
+        <Card title="Paid">
+          <div>
+            {sale.payments.map(p => (
+              <MoneyLine
+                key={p.id}
+                method={p.method}
+                label={p.status === 'WRITTEN_OFF' ? 'Written off' : (METHOD[p.method] ?? p.method)}
+                note={p.status === 'NEEDS_CHECKING' ? 'Being checked' : p.status === 'VOID' ? 'Not received' : p.reference ? p.reference : null}
+                noteTone={p.status === 'NEEDS_CHECKING' ? 'warn' : p.status === 'VOID' ? 'bad' : null}
+                amount={rupees(p.amountPaise)}
+              />
+            ))}
+            {sale.payments.length === 0 && <p className="dv-empty">Nothing to pay on this bill.</p>}
+          </div>
+          <MoneyRows rows={[
+            change > 0 && { label: 'Change given', value: rupees(change), soft: true },
+            sale.owedPaise > 0 && { label: 'Balance due', value: rupees(sale.owedPaise), warn: true }
+          ]} />
+          {(sale.savedPaise > 0 || sale.pointsEarned > 0 || sale.pointsUsed > 0) && (
+            <div className="dv-badges">
+              {sale.savedPaise > 0 && <span className="chip good">Saved {rupees(sale.savedPaise)}</span>}
+              {sale.pointsUsed > 0 && <span className="chip">{sale.pointsUsed} points used</span>}
+              {sale.pointsEarned > 0 && <span className="chip brand">{sale.pointsEarned} points earned</span>}
+              {sale.pointsBalanceAfter != null && <span className="chip">{sale.pointsBalanceAfter} points now</span>}
+            </div>
+          )}
+        </Card>
       </div>
-    </div>
+    </>
   )
 }
 

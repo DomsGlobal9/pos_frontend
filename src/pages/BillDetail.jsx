@@ -1,10 +1,10 @@
 import { useParams, Link } from 'react-router-dom'
-import { BackLink, LinkChip } from '../components/NavLinks.jsx'
+import { BackLink } from '../components/NavLinks.jsx'
 import { useQuery } from '../lib/query.js'
 import { loadSends } from '../lib/api.js'
 import { loadBill, messageFor, rupees } from '../lib/api.js'
 import Receipt from '../components/Receipt.jsx'
-import { Undo2, Repeat, ChevronRight, User } from 'lucide-react'
+import { Undo2, Repeat, ChevronRight } from 'lucide-react'
 
 /**
  * WF-SALE-02. POS-SALE-007..009, POS-RCPT-003.
@@ -71,12 +71,7 @@ export default function BillDetail() {
       {data.status === 'RETURNED' && <span className="chip warn">Returned</span>}
       {partReturned && <span className="chip warn">Part returned</span>}
       {data.status === 'PENDING_SYNC' && <span className="chip warn">Waiting to send</span>}
-      {/* POS-SALE-009. Only when the bill has one -- most will not. */}
-      {data.customer && (
-        <LinkChip to={`/customers/${data.customer.id}`} Icon={User}>
-          {data.customer.name || data.customer.phoneMasked}
-        </LinkChip>
-      )}
+      {/* POS-SALE-009: the customer is one of the bill's facts, a link to them (Receipt). */}
     </>
   )
   const hasHistory = data.returns?.length > 0 || sends?.length > 0 || data.exchangedFrom
@@ -127,11 +122,7 @@ export default function BillDetail() {
     </section>
   )
 
-  return (
-    <div>
-      <Receipt sale={data} crumb={crumb} chips={chips} below={below} />
-    </div>
-  )
+  return <Receipt sale={data} crumb={crumb} chips={chips} below={below} />
 }
 
 /** While a message is still on its way (and under 10 minutes old), ask again every 8 s: the ticks move
@@ -165,9 +156,10 @@ const s = {
     borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)', fontSize: 14
   },
   soft: { color: 'var(--ink-soft)', fontSize: 12 },
+  // A row of the History card, like the returns above it -- no box of its own inside the card (7 Dec).
   exchangeCard: {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 14px',
-    background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 12, color: 'var(--ink)', fontSize: 14, textDecoration: 'none'
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0',
+    color: 'var(--ink)', fontSize: 14, textDecoration: 'none'
   },
   bad: { color: 'var(--bad)', margin: 0 }
 }

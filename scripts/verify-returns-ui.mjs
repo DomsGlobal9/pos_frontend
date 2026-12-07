@@ -111,7 +111,7 @@ ok('and links to the new bill', /New bill INV\/\d{4}-\d{2}\/\d+/.test(note));
 await shot('credit-note-desktop');
 
 await page.getByRole('link', { name: /New bill/ }).first().click();
-await page.getByText('Exchange credit').waitFor();
+await page.getByText('Exchange credit').first().waitFor(); // on screen and on the printout beside it (7 Dec)
 const newBill = await text();
 ok('the new bill shows exchange credit, store credit and cash', ['Exchange credit', 'Store credit', 'Cash'].every(w => newBill.includes(w)));
 ok('and what it was against', newBill.includes('Exchange against') && newBill.includes(silkBill.invoiceNo));

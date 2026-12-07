@@ -49,7 +49,7 @@ try {
   await appr.getByLabel('Reason').fill('Old stock, a small mark on the pallu');
   await appr.getByLabel('Manager PIN').fill(PEOPLE.manager.pin);
   await appr.getByRole('button', { name: 'Approve' }).click();
-  await page.getByText(/^Saved as INV/).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Next sale' }).waitFor({ timeout: 15_000 });
   await eventually(() => db(`return p.sale.count({ where: { clientId: 'dev-shop', totalPaise: 70000, createdAt: { gt: new Date(Date.now() - 60000) } } })`) > 0, 10_000);
   const priced = db(`const s = await p.sale.findFirst({ where: { clientId: 'dev-shop' }, orderBy: { createdAt: 'desc' }, include: { lines: true } }); return { total: s.totalPaise, unit: s.lines[0].unitPricePaise, id: s.id }`);
   ok('approved: the bill is ₹700, the line at ₹700', priced.total === 70000 && priced.unit === 70000, JSON.stringify(priced));
@@ -67,7 +67,7 @@ try {
   await pay().getByLabel('Bank transfer UTR').fill(utr.toLowerCase());
   ok('the UTR is put in capitals as it is typed', (await pay().getByLabel('Bank transfer UTR').inputValue()) === utr);
   await pay().getByRole('button', { name: 'Complete sale' }).click();
-  await page.getByText(/^Saved as INV/).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Next sale' }).waitFor({ timeout: 15_000 });
   ok('saved; the receipt says it is being checked', (await page.getByText('Bank transfer').count()) > 0 && (await page.getByText(/being checked/).count()) > 0);
   made.push(payment(utr).saleId);
   await page.goto(`${WEB}/payment-checks`, { waitUntil: 'networkidle' });
@@ -86,7 +86,7 @@ try {
   await pay().getByLabel('Cheque number').fill(run);
   await pay().getByLabel('Cheque bank').fill('SBI');
   await pay().getByRole('button', { name: 'Complete sale' }).click();
-  await page.getByText(/^Saved as INV/).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Next sale' }).waitFor({ timeout: 15_000 });
   const bounced = payment(bounceRef);
   made.push(bounced.saleId);
   await signIn(page, 'owner', '/payment-checks');

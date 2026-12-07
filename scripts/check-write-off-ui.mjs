@@ -46,7 +46,7 @@ try {
   await page.getByRole('button', { name: 'They paid after all' }).click();
   await page.getByRole('button', { name: 'Exact' }).click();
   await page.getByRole('button', { name: 'Take payment' }).last().click();
-  await page.getByText('CREDIT PAID IN FULL').waitFor({ timeout: 10_000 });
+  await page.getByText('CREDIT PAID IN FULL').first().waitFor({ timeout: 10_000 });
   ok('paid after all: the bill says CREDIT PAID IN FULL, the write-off gone', !(await text()).includes('BALANCE WRITTEN OFF'));
   await page.getByRole('button', { name: 'They paid after all' }).waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   ok('and nothing more can be taken', (await page.getByRole('button', { name: 'They paid after all' }).count()) === 0);

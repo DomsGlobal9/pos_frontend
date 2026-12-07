@@ -18,6 +18,7 @@ import VariantSheet from '../components/VariantSheet.jsx'
 import LengthSheet from '../components/LengthSheet.jsx'
 import { isMeasured, qtyText, stepOf } from '../lib/units.js'
 import PaymentPanel from '../components/PaymentPanel.jsx'
+import { MoneyRows } from '../components/DocView.jsx'
 
 /**
  * WF-RETURN-01 and WF-EXCHANGE-01. POS-RET-001..007, POS-EXC-001..005, POS-SALE-010, -011.
@@ -340,81 +341,111 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
       ontoVoucher={ontoVoucher} ontoCredit={ontoCredit} askCustomer={() => setAskCustomer(true)} />
   )
 
+  // What the cashier says out loud, once there is something to say (the same words as before, now the summary's).
+  const ready = selection.length > 0 && quote && (!exchange || newLines.length > 0)
+  const say = !ready ? null
+    : exchange
+      ? difference > 0 ? <>Customer pays <b className="rf-amount">{rupees(difference)}</b></>
+        : difference < 0 ? <>Give back <b className="rf-amount">{rupees(-difference)}</b></>
+        : <>Even — nothing to pay or give back</>
+      : <>Refund <b className="rf-amount">{rupees(credit)}</b></>
+  const waiting = selection.length === 0 ? 'Choose what is coming back.'
+    : exchange && newLines.length === 0 ? 'Now add what they are taking instead.' : 'Working it out…'
+
   return (
-    <div style={s.page}>
-      {back}
-      <h1 style={s.title}>{exchange ? 'Exchange' : 'Return'}</h1>
-
-      {/* POS-RET-004, -005. The window, and whether a manager will be needed, before anything else. */}
-      <p style={info.window.outside ? s.warn : s.muted}>
-        Sold {info.window.daysSince === 0 ? 'within the last 24 hours' : `${info.window.daysSince} ${info.window.daysSince === 1 ? 'day' : 'days'} ago`}
-        {info.window.outside
-          ? ` — past the ${info.window.days}-day return window.`
-          : info.window.days === null ? ' · this shop takes returns any time.' : ` · returns within ${info.window.days} days.`}
-        {info.approvalNeeded && ' A manager will need to approve it.'}
-        {/* A cashier with a refund limit (3 Dec): said against what this return comes to, as it changes. */}
-        {!info.approvalNeeded && info.approvalAbovePaise != null && (credit > info.approvalAbovePaise
-          ? ` Over ${rupees(info.approvalAbovePaise)}: a manager will need to approve it.`
-          : ` You can refund up to ${rupees(info.approvalAbovePaise)} on your own.`)}
-      </p>
-
-      <section style={s.section}>
-        <div style={s.headRow}>
-          <h2 style={s.heading}>Coming back</h2>
-          <button type="button" onClick={takeEverything} style={s.small}>All of it</button>
-        </div>
-        <form onSubmit={scanBack} style={s.searchRow}>
-          <input ref={scanBox} placeholder="Scan or type the code of the piece coming back" aria-label="Scan the piece coming back" />
-          <button type="submit">Add</button>
-        </form>
-        <ComingBack s={s} lines={info.lines} pick={pick} setQty={setQty} boutiqueRun={!!shop?.boutiqueRun} />
-        {selection.length > 0 && (
-          <div style={s.total}>
-            <span>Worth</span>
-            <b>{quoteError ? '—' : quote ? rupees(quote.totalPaise) : '…'}{quoting && quote ? ' …' : ''}</b>
+    <div className="rf-page">
+      <div className="rf-wrap">
+        <div className="dv-crumb">{back}</div>
+        <header className="dv-id rf-head">
+          <div className="dv-id-top">
+            <span className="dv-kind">Against bill {info.invoiceNo}</span>
+            <h1 className="dv-number">{exchange ? 'Exchange' : 'Return'}</h1>
           </div>
-        )}
-        {quoteError && <p style={s.bad}>{messageFor(quoteError)}</p>}
-        {quote?.roundOffPaise ? <p style={s.muted}>Includes the bill's round-off of {rupees(quote.roundOffPaise)}.</p> : null}
-      </section>
+          {/* POS-RET-004, -005. The window, and whether a manager will be needed, before anything else. */}
+          <p className={`rf-window${info.window.outside ? ' warn' : ''}`}>
+            Sold {info.window.daysSince === 0 ? 'within the last 24 hours' : `${info.window.daysSince} ${info.window.daysSince === 1 ? 'day' : 'days'} ago`}
+            {info.window.outside
+              ? ` — past the ${info.window.days}-day return window.`
+              : info.window.days === null ? ' · this shop takes returns any time.' : ` · returns within ${info.window.days} days.`}
+            {info.approvalNeeded && ' A manager will need to approve it.'}
+            {/* A cashier with a refund limit (3 Dec): said against what this return comes to, as it changes. */}
+            {!info.approvalNeeded && info.approvalAbovePaise != null && (credit > info.approvalAbovePaise
+              ? ` Over ${rupees(info.approvalAbovePaise)}: a manager will need to approve it.`
+              : ` You can refund up to ${rupees(info.approvalAbovePaise)} on your own.`)}
+          </p>
+        </header>
 
-      <section style={s.section}>
-        <h2 style={s.heading}>Why</h2>
-        <div style={s.choices}>
-          {REASONS.map(r => (
-            <button key={r} type="button" aria-pressed={reason === r}
-              style={{ ...s.choice, ...(reason === r ? s.choiceOn : null) }}
-              onClick={() => setReason(r)}>{r}</button>
-          ))}
+        <div className="rf-layout">
+          {/* THE STEPS, in the order they are done; each is a numbered card (index.css .rf-steps). */}
+          <div className="rf-steps">
+            <section style={s.section}>
+              <div style={s.headRow}>
+                <h2 style={s.heading}>Coming back</h2>
+                <button type="button" onClick={takeEverything} style={s.small}>All of it</button>
+              </div>
+              <form onSubmit={scanBack} style={s.searchRow}>
+                <input ref={scanBox} placeholder="Scan or type the code of the piece coming back" aria-label="Scan the piece coming back" />
+                <button type="submit">Add</button>
+              </form>
+              <ComingBack s={s} lines={info.lines} pick={pick} setQty={setQty} boutiqueRun={!!shop?.boutiqueRun} />
+              {selection.length > 0 && (
+                <div style={s.total}>
+                  <span>Worth</span>
+                  <b>{quoteError ? '—' : quote ? rupees(quote.totalPaise) : '…'}{quoting && quote ? ' …' : ''}</b>
+                </div>
+              )}
+              {quoteError && <p style={s.bad}>{messageFor(quoteError)}</p>}
+              {quote?.roundOffPaise ? <p style={s.muted}>Includes the bill's round-off of {rupees(quote.roundOffPaise)}.</p> : null}
+            </section>
+
+            <section style={s.section}>
+              <h2 style={s.heading}>Why</h2>
+              <div style={s.choices}>
+                {REASONS.map(r => (
+                  <button key={r} type="button" aria-pressed={reason === r}
+                    style={{ ...s.choice, ...(reason === r ? s.choiceOn : null) }}
+                    onClick={() => setReason(r)}>{r}</button>
+                ))}
+              </div>
+              <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Or type the reason" aria-label="Reason" maxLength={200} style={{ width: '100%', maxWidth: 'none' }} />
+            </section>
+
+            {exchange && (
+              <TakingInstead s={s} query={query} setQuery={setQuery} find={find} results={results} choose={choose}
+                newLines={newLines} newQuote={newQuote} changeNew={changeNew} newTotal={newTotal} />
+            )}
+
+            {refundChoice}
+          </div>
+
+          {/* THE SUMMARY: the one figure the cashier says out loud, what it is made of, and the button -- always in view. */}
+          <aside className="rf-side" aria-label="Summary">
+            <section className="dv-total rf-say-card">
+              <span className="dv-total-label">{exchange ? 'Exchange' : 'Return'}</span>
+              {say ? <p className="rf-say">{say}</p> : <p className="rf-say rf-say-wait">{waiting}</p>}
+            </section>
+            {selection.length > 0 && (
+              <div className="dv-card">
+                <div className="dv-card-body">
+                  <MoneyRows rows={[
+                    { label: 'Coming back', value: quoteError ? '—' : quote ? rupees(quote.totalPaise) : '…' },
+                    exchange && newLines.length > 0 && { label: 'Taking instead', value: rupees(newTotal) },
+                    exchange && newLines.length > 0 && quote && { label: 'Difference', value: rupees(Math.abs(difference)), strong: true },
+                    pointsBack > 0 && { label: 'Points back', value: String(pointsBack), soft: true }
+                  ]} />
+                </div>
+              </div>
+            )}
+            <div className="rf-act">
+              {problem && <p style={s.problem}>{problem}</p>}
+              <button style={s.primary} disabled={!!problem || busy || quoting} onClick={submit}>
+                {busy ? 'Saving…'
+                  : exchange ? (difference > 0 ? `Take ${rupees(difference)}` : 'Record exchange')
+                  : 'Record return'}
+              </button>
+            </div>
+          </aside>
         </div>
-        <input value={reason} onChange={e => setReason(e.target.value)} placeholder="Or type the reason" aria-label="Reason" maxLength={200} />
-      </section>
-
-      {exchange && (
-        <TakingInstead s={s} query={query} setQuery={setQuery} find={find} results={results} choose={choose}
-          newLines={newLines} newQuote={newQuote} changeNew={changeNew} newTotal={newTotal} />
-      )}
-
-      {refundChoice}
-
-      {/* The one figure the cashier says out loud. */}
-      {selection.length > 0 && quote && (!exchange || newLines.length > 0) && (
-        <div style={s.bottomLine}>
-          {exchange
-            ? difference > 0 ? <>Customer pays <b>{rupees(difference)}</b></>
-              : difference < 0 ? <>Give back <b>{rupees(-difference)}</b></>
-              : <>Even — nothing to pay or give back</>
-            : <>Refund <b>{rupees(credit)}</b></>}
-        </div>
-      )}
-
-      <div style={s.actions}>
-        {problem && <p style={s.problem}>{problem}</p>}
-        <button style={s.primary} disabled={!!problem || busy || quoting} onClick={submit}>
-          {busy ? 'Saving…'
-            : exchange ? (difference > 0 ? `Take ${rupees(difference)}` : 'Record exchange')
-            : 'Record return'}
-        </button>
       </div>
 
       {paying && (
@@ -459,9 +490,13 @@ const s = {
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start', paddingBottom: 96 },
   state: { padding: 16, display: 'grid', gap: 10, justifyItems: 'start' },
   title: { margin: 0, fontSize: 22 },
-  heading: { margin: 0, fontSize: 13, color: 'var(--ink-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' },
+  heading: { margin: 0, fontSize: 16, color: 'var(--ink)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 10 },
   headRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  section: { display: 'grid', gap: 8 },
+  // Each step a card (7 Dec: the steps were bare text on the page); the number comes from .rf-steps in index.css.
+  section: {
+    display: 'grid', gap: 10, padding: '16px 18px 18px', background: 'var(--panel)', border: '1px solid var(--line)',
+    borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', minWidth: 0
+  },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 },
   line: {
     display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
@@ -487,7 +522,7 @@ const s = {
     position: 'sticky', bottom: 0, background: 'var(--bg)', padding: '10px 0',
     display: 'grid', gap: 6
   },
-  primary: { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)', minHeight: 48 },
+  primary: { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)', minHeight: 54, fontSize: 17, width: '100%' },
   problem: { margin: 0, color: 'var(--ink-soft)', fontSize: 13 },
   blocked: { margin: 0, padding: 12, border: '1px solid var(--line)', borderRadius: 10, color: 'var(--warn)' },
   warn: { margin: 0, color: 'var(--warn)', fontWeight: 600 },

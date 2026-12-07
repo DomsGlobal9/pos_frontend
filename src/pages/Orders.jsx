@@ -264,8 +264,9 @@ export function OrderDetail() {
 
   return (
     <div>
-      <div style={s.panel} className="no-print">
-        <BackLink to="/orders">All orders</BackLink>
+      {/* The order's own card leads the bill's screen (7 Dec): where it stands and what to do next, then the bill. */}
+      <Receipt sale={data} crumb={<BackLink to="/orders">All orders</BackLink>} lead={
+      <div style={s.lead}>
 
         <div style={s.headline}>
           <div>
@@ -357,8 +358,7 @@ export function OrderDetail() {
           )
         })()}
       </div>
-
-      <Receipt sale={data} />
+      } />
 
       {collecting && (
         <PaymentPanel
@@ -410,6 +410,7 @@ const s = {
   owed: { color: 'var(--warn)', fontWeight: 700 },
   late: { color: 'var(--bad)', fontSize: 12, fontWeight: 600 },
   panel: { padding: '12px 16px 0', display: 'grid', gap: 12, maxWidth: 760 },
+  lead: { display: 'grid', gap: 12 },
   headline: { display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'flex-start' },
   note: { marginTop: 6, fontSize: 14 },
   owedBig: { fontSize: 24, fontWeight: 700, color: 'var(--warn)' },

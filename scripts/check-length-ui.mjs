@@ -57,7 +57,7 @@ try {
   await page.getByRole('button', { name: 'Take payment' }).click();
   await page.getByRole('button', { name: 'Cash', exact: true }).waitFor();
   await page.getByRole('button', { name: 'Complete sale' }).click();
-  await page.getByText(/Saved as/).waitFor({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Next sale' }).waitFor({ timeout: 15_000 });
   const receipt = await page.locator('body').innerText();
   ok('the receipt says 3.50 m × ₹450 / m', /3\.50 m × ₹450 \/ m/.test(receipt), receipt.split('\n').filter(l => / m /.test(l)).join(' | '));
   const billed = db(`return (await p.saleLine.findFirst({ where: { item: { code: args[0] } }, orderBy: { id: 'desc' }, select: { qty: true, unitPricePaise: true, lineTotalPaise: true, soldBy: true } }));`, code);
