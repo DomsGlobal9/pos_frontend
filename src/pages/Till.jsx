@@ -3,8 +3,9 @@ import { useOutletContext, useLocation, useNavigate, Link } from 'react-router-d
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
-import { searchItems, loadScanIndex, completeSale, parkBill, quoteBasket, loadWallet, messageFor, rupees, loadTillStaff } from '../lib/api.js'
+import { searchItems, loadScanIndex, completeSale, parkBill, messageFor, rupees, loadTillStaff } from '../lib/api.js'
 import { isTouchFirst } from '../lib/useMedia.js'
+import { useBasketQuote, useCustomerWallet } from '../lib/useTillOffers.js'
 import { askYesNo } from '../components/Ask.jsx'
 import { basketTotals, estimatedTaxablePaise, lineTotal, unitPrice, offerOn, saveDraft, loadDraft, clearDraft, newOnceKey } from '../lib/basket.js'
 import { addToOutbox, isNetworkFailure, outboxItems } from '../lib/outbox.js'
@@ -106,12 +107,7 @@ export default function Till() {
   const [keepAfterCustomer, setKeepAfterCustomer] = useState(false)
   const [showHeld, setShowHeld] = useState(false)
   const [showMore, setShowMore] = useState(false)
-  // Inventory's quote for this basket (§9): the offers per code, the coupon's fate, or why there is none.
-  const [quote, setQuote] = useState(null)
   const [couponCode, setCouponCode] = useState(draft.couponCode ?? '')
-  const quoteSeq = useRef(0)
-  // The customer's points and store credit, from Inventory, read when the payment screen opens (§10).
-  const [wallet, setWallet] = useState(null)
   const [showEstimate, setShowEstimate] = useState(false)
   const [sellingVoucher, setSellingVoucher] = useState(false)
   const searchBox = useRef(null)
@@ -121,6 +117,8 @@ export default function Till() {
   const { device, shop } = useOutletContext() ?? {}
   const stacked = isTouchFirst(device)
 
+  // Inventory's offers for this basket and the customer's wallet: lib/useTillOffers.js.
+  const [quote, setQuote] = useBasketQuote({ lines, customer, couponCode, connected: !!shop?.inventoryConnected })
   const offers = quote?.byCode ?? null
   const totals = basketTotals(lines, billDiscountPaise, offers)
   /*
@@ -132,78 +130,9 @@ export default function Till() {
     && estimatedTaxablePaise(lines, offers, totals.totalPaise) >= LARGE_B2C_PAISE
     && !(customer?.name && customer?.address)
 
-  /*
-   * THE OFFERS, asked of Inventory as the basket changes. Contract §9.
-   *
-   * Debounced, and the latest answer wins: a scan a second after the last must not be undone by a
-   * slow reply to the earlier basket. Only an ID ever comes back here to be sent with the sale --
-   * the server fetched the figures, holds them, and re-reads them at Complete, so nothing on this
-   * screen can price a line. A parked bill re-quotes on recall for free: its lines change.
-   *
-   * No answer, any refusal, or no link: the till sells at its own prices and says so in one line.
-   * An offer-less bill is never refused.
-   */
-  useEffect(() => {
-    if (!shop?.inventoryConnected || lines.length === 0) { setQuote(null); return }
-    const seq = ++quoteSeq.current
-    const timer = setTimeout(async () => {
-      try {
-        const r = await quoteBasket({
-          lines: lines.map(l => ({ itemId: l.id, qty: l.qty })),
-          ...(customer ? { customerId: customer.id } : {}),
-          ...(couponCode ? { couponCode } : {})
-        })
-        if (seq !== quoteSeq.current) return
-        if (!r.ok) { setQuote({ failed: true, reason: r.reason }); return }
-        const byCode = Object.fromEntries(
-          r.quote.lines.filter(l => !l.unpriced).map(l => [l.itemCode, { qty: l.qty, discountPaise: l.discountPaise ?? 0, offers: l.offers ?? [] }])
-        )
-        setQuote({ id: r.quote.quoteId, byCode, coupon: r.quote.coupon ?? null, notes: r.quote.notes ?? [] })
-      } catch (err) {
-        if (seq === quoteSeq.current) setQuote({ failed: true, reason: messageFor(err) })
-      }
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [lines, customer, couponCode, shop?.inventoryConnected])
 
-  /*
-   * POINTS AND STORE CREDIT, read from Inventory the moment money is about to be taken (§10).
-   *
-   * Points are money: a figure that cannot be checked is not offered at all. Offline, or no answer,
-   * the panel says so in one line and the sale goes on in cash, UPI or card. In a connected shop the
-   * store credit offered is Inventory's too -- the till's own figure is only a cache of it.
-   */
   const askingMoney = paying || keeping?.step === 'payment'
-  useEffect(() => {
-    if (!askingMoney || !customer || !shop?.inventoryConnected) { setWallet(null); return }
-    if (!navigator.onLine) { setWallet({ ok: false, reason: 'Points and store credit can\'t be used offline. Take the payment another way.' }); return }
-    let alive = true
-    setWallet(null)
-    loadWallet(customer.id, totals.totalPaise)
-      .then(r => { if (alive) setWallet(r) })
-      .catch(() => { if (alive) setWallet({ ok: false, reason: 'Points and store credit can\'t be used right now. Take the rest another way.' }) })
-    return () => { alive = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [askingMoney, customer?.id, shop?.inventoryConnected])
-  // Their groups in Inventory, asked once when they are added (16 Oct) -- not only at payment, where
-  // the wallet is asked. A shop not connected, offline, or Inventory slow: simply no badge.
-  const [groups, setGroups] = useState([])
-  useEffect(() => {
-    setGroups([])
-    if (!customer || !shop?.inventoryConnected || !navigator.onLine) return
-    let alive = true
-    loadWallet(customer.id, 0).then(r => { if (alive && r?.ok) setGroups(r.wallet.groups ?? []) }).catch(() => {})
-    return () => { alive = false }
-  }, [customer?.id, shop?.inventoryConnected])
-  const fromInventory = !!(shop?.inventoryConnected && customer)
-  const w = wallet?.ok ? wallet.wallet : null
-  const walletProps = {
-    creditPaise: fromInventory ? (w?.credit?.usablePaise ?? 0) : (customer?.storeCreditPaise ?? 0),
-    // With the name: Inventory finds the customer by phone, so the cashier confirms it is the right person.
-    points: w?.points && w.points.usablePaise > 0 ? { ...w.points, customerName: w.customerName } : null,
-    walletNote: wallet && !wallet.ok ? wallet.reason
-      : w?.points?.reason ?? w?.reason ?? null
-  }
+  const { groups, walletProps } = useCustomerWallet({ askingMoney, customer, connected: !!shop?.inventoryConnected, totalPaise: totals.totalPaise })
 
   // Brought back from the Sync screen ("Open in till"): the basket as it was, with its own key.
   const location = useLocation()
