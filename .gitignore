@@ -26,8 +26,7 @@ npm-debug.log*
 .idea/
 .DS_Store
 
-# Test and helper scripts stay local.
-scripts/
+# Test and helper scripts are committed (engineering audit, 7 Dec 2026).
 
 # Local production-test builds.
 dist-*/
