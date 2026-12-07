@@ -138,13 +138,11 @@ function LinkPanel({ method, setMethod, onConnected, onCancel }) {
     setRounds(0); setQr(null)
     fetchLink({ method: 'qr' })
     return undefined
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [method])
   useEffect(() => {
     if (method !== 'qr' || !qr || rounds >= QR_ROUNDS) return undefined
     const t = setTimeout(() => fetchLink({ method: 'qr' }), Math.max(1_000, 18_000 - (Date.now() - askedAt.current)))
     return () => clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [method, qr, rounds])
 
   // Linked yet? Every 2.5 s while the panel is open.

@@ -275,7 +275,7 @@ const plainText = (md) => md
  * Search compares text without the invisible joiners Indian scripts use inside words (ZWNJ / ZWJ): the
  * same Telugu or Kannada word can be typed with or without them, and it must still match.
  */
-const searchable = (s) => String(s).normalize('NFC').replace(/[​-‍⁠﻿]/g, '').toLowerCase();
+const searchable = (s) => String(s).normalize('NFC').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').toLowerCase();
 
 function indexFor(lang) {
   const built = build(lang);

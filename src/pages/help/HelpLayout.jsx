@@ -61,7 +61,6 @@ export default function HelpLayout() {
     if (section) setOpenSection(section);
     if (!location.hash) scrollRef.current?.scrollTo({ top: 0, behavior: 'instant' });
     // sectionOfPath only reads SECTIONS, which never changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname, location.hash]);
 
   const openSearch = useCallback(() => setSearchOpen(true), []);
