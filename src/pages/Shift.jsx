@@ -48,84 +48,93 @@ export default function Shift() {
   const shift = data.open
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={s.title}>Shift · {data.counter.name}</h1>
+    <div className="screen"><BackButton />
+      <div className="screen-head"><h1>Shift · {data.counter.name}</h1></div>
 
-      {!shift && <OpenForm key={data.suggestedOpeningPaise ?? 'none'} counterId={counter.id} suggested={data.suggestedOpeningPaise} onOpened={refresh} />}
+      {/* Today's drawer on the left, the shifts before it on the right; one column on a tablet (7 Dec). */}
+      <div className="cols">
+        <div>
+          {!shift && <OpenForm key={data.suggestedOpeningPaise ?? 'none'} counterId={counter.id} suggested={data.suggestedOpeningPaise} onOpened={refresh} />}
 
-      {shift && (
-        <>
-          {shift.openSinceYesterday && (
-            <p style={s.warnBox}>
-              This shift has been open since {when(shift.openedAt)}. Count the drawer and close it, then open
-              today's.
-            </p>
+          {shift && (
+            <>
+              {shift.openSinceYesterday && (
+                <p style={s.warnBox}>
+                  This shift has been open since {when(shift.openedAt)}. Count the drawer and close it, then open
+                  today's.
+                </p>
+              )}
+
+              <section className="panel">
+                <h2>Open now</h2>
+                <div>Open since <b>{when(shift.openedAt)}</b>{shift.openedBy ? ` · ${shift.openedBy}` : ''}</div>
+                <div style={s.muted}>Float counted in: {rupees(shift.openingCashPaise)}</div>
+                <div style={s.actions}>
+                  <button onClick={() => setCash('IN')}>Cash in</button>
+                  <button onClick={() => setCash('OUT')}>Cash out</button>
+                  {shift.mayClose && <button style={s.primary} onClick={() => setClosing(true)}>Close shift</button>}
+                </div>
+              </section>
+
+              {/* A manager sees the till's answer. A cashier does not, until their count is in. */}
+              {shift.figures && (
+                <section className="panel" style={{ gap: 6 }}>
+                  <h2>The drawer</h2>
+                  <Line label="Float" value={shift.figures.openingPaise} />
+                  <Line label="Cash sales" value={shift.figures.cashSalesPaise} />
+                  <Line label="Cash refunds" value={-shift.figures.cashRefundsPaise} />
+                  <Line label="Cash in" value={shift.figures.cashInPaise} />
+                  <Line label="Cash out" value={-shift.figures.cashOutPaise} />
+                  {(shift.figures.voucherCashPaise ?? 0) > 0 && <Line label="Cash for gift vouchers" value={shift.figures.voucherCashPaise} />}
+                  <div style={{ ...s.line, ...s.total }}>
+                    <span>Should be in the drawer</span><b>{rupees(shift.figures.expectedPaise)}</b>
+                  </div>
+                </section>
+              )}
+
+              {shift.movements.length > 0 && (
+                <section className="panel">
+                  <h2>Cash in and out</h2>
+                  <ul style={s.list}>
+                    {shift.movements.map(m => (
+                      <li key={m.id} style={s.row}>
+                        <span>
+                          {m.reason}
+                          <span style={s.muted}> · {time(m.createdAt)}{m.by ? ` · ${m.by}` : ''}</span>
+                        </span>
+                        <b>{m.direction === 'IN' ? '+' : '−'}{rupees(m.amountPaise)}</b>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
+        </div>
 
-          <div style={s.card}>
-            <div>Open since <b>{when(shift.openedAt)}</b>{shift.openedBy ? ` · ${shift.openedBy}` : ''}</div>
-            <div style={s.muted}>Float counted in: {rupees(shift.openingCashPaise)}</div>
-          </div>
-
-          {/* A manager sees the till's answer. A cashier does not, until their count is in. */}
-          {shift.figures && (
-            <section style={s.figures}>
-              <Line label="Float" value={shift.figures.openingPaise} />
-              <Line label="Cash sales" value={shift.figures.cashSalesPaise} />
-              <Line label="Cash refunds" value={-shift.figures.cashRefundsPaise} />
-              <Line label="Cash in" value={shift.figures.cashInPaise} />
-              <Line label="Cash out" value={-shift.figures.cashOutPaise} />
-              {(shift.figures.voucherCashPaise ?? 0) > 0 && <Line label="Cash for gift vouchers" value={shift.figures.voucherCashPaise} />}
-              <div style={{ ...s.line, ...s.total }}>
-                <span>Should be in the drawer</span><b>{rupees(shift.figures.expectedPaise)}</b>
-              </div>
-            </section>
-          )}
-
-          <div style={s.actions}>
-            <button onClick={() => setCash('IN')}>Cash in</button>
-            <button onClick={() => setCash('OUT')}>Cash out</button>
-            {shift.mayClose && <button style={s.primary} onClick={() => setClosing(true)}>Close shift</button>}
-          </div>
-
-          {shift.movements.length > 0 && (
-            <section>
-              <h2 style={s.heading}>Cash in and out</h2>
-              <ul style={s.list} className="card-list">
-                {shift.movements.map(m => (
-                  <li key={m.id} style={s.row}>
+        <div>
+          <section className="panel">
+            <h2>Recent shifts</h2>
+            {data.recent.length === 0 && <p style={{ ...s.muted, fontSize: 14 }}>None closed here yet.</p>}
+            {data.recent.length > 0 && (
+              <ul style={s.list}>
+                {data.recent.map(r => (
+                  <li key={r.id} style={s.row}>
                     <span>
-                      {m.reason}
-                      <span style={s.muted}> · {time(m.createdAt)}{m.by ? ` · ${m.by}` : ''}</span>
+                      {when(r.closedAt)}
+                      <span style={s.muted} className="line">
+                        counted {rupees(r.countedCashPaise)}{r.closedBy ? ` · ${r.closedBy}` : ''}
+                        {r.closingNote ? ` · "${r.closingNote}"` : ''}
+                      </span>
                     </span>
-                    <b>{m.direction === 'IN' ? '+' : '−'}{rupees(m.amountPaise)}</b>
+                    <Difference paise={r.differencePaise} />
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
-        </>
-      )}
-
-      {data.recent.length > 0 && (
-        <section>
-          <h2 style={s.heading}>Recent shifts</h2>
-          <ul style={s.list} className="card-list">
-            {data.recent.map(r => (
-              <li key={r.id} style={s.row}>
-                <span>
-                  {when(r.closedAt)}
-                  <span style={s.muted}>
-                    {' · '}counted {rupees(r.countedCashPaise)}{r.closedBy ? ` · ${r.closedBy}` : ''}
-                    {r.closingNote ? ` · "${r.closingNote}"` : ''}
-                  </span>
-                </span>
-                <Difference paise={r.differencePaise} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+            )}
+          </section>
+        </div>
+      </div>
 
       {cash && shift && (
         <CashSheet
@@ -405,16 +414,16 @@ const s = {
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start' },
   state: { padding: 16 },
   title: { margin: 0, fontSize: 22 },
-  heading: { margin: '0 0 6px', fontSize: 13, color: 'var(--ink-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' },
+  heading: { margin: '0 0 6px', fontSize: 16, color: 'var(--ink)', fontWeight: 700 },
   card: { display: 'grid', gap: 10, padding: 16, border: '1px solid var(--line)', borderRadius: 14, background: 'var(--panel)', boxShadow: 'var(--shadow)' },
   warnBox: { margin: 0, padding: 12, border: '1px solid var(--line)', borderRadius: 10, color: 'var(--bad)', fontWeight: 600 },
   figures: { display: 'grid', gap: 4, padding: 16, border: '1px solid var(--line)', borderRadius: 14, background: 'var(--panel)', boxShadow: 'var(--shadow)' },
   line: { display: 'flex', justifyContent: 'space-between', gap: 12 },
-  total: { borderTop: '1px solid var(--line)', paddingTop: 6, marginTop: 4, fontSize: 16 },
+  total: { borderTop: '1px solid var(--line-strong)', paddingTop: 10, marginTop: 6, fontSize: 18, fontWeight: 700 },
   actions: { display: 'flex', gap: 8, flexWrap: 'wrap' },
   primary: { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 },
-  row: { display: 'flex', justifyContent: 'space-between', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--line)', fontSize: 14 },
+  row: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--line)', fontSize: 14.5 },
   label: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)' },
   chips: { display: 'flex', gap: 6, flexWrap: 'wrap' },
   chip: { minHeight: 40, padding: '0 12px', fontWeight: 400 },

@@ -28,7 +28,7 @@ export default function Staff() {
   const [busy, setBusy] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['staff'] })
 
-  if (!owner) return <div style={s.page}><BackButton /><h1 style={{ margin: 0 }}>Staff</h1><p style={s.muted}>Only the owner can change who works the till.</p></div>
+  if (!owner) return <div className="screen"><BackButton /><h1 style={{ margin: 0 }}>Staff</h1><p style={s.muted}>Only the owner can change who works the till.</p></div>
 
   async function add(e) {
     e.preventDefault()
@@ -69,7 +69,7 @@ export default function Staff() {
   const needsPassword = (role) => role === 'OWNER' || role === 'MANAGER'
 
   return (
-    <div style={s.page}><BackButton />
+    <div className="screen"><BackButton />
       <div style={s.headRow}>
         <h1 style={{ margin: 0 }}>Staff</h1>
         {!adding && <button onClick={() => setAdding({ name: '', role: 'CASHIER', pin: '', email: '', phone: '', password: '' })}><UserPlus size={16} aria-hidden="true" /> Add person</button>}

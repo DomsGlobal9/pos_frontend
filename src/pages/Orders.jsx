@@ -48,8 +48,8 @@ export function Orders() {
   const orders = data ?? []
 
   return (
-    <div style={s.page}>
-      <h1 style={s.title}>Orders</h1>
+    <div className="screen">
+      <div className="screen-head"><h1>Orders</h1></div>
 
       <div className="chip-strip" role="tablist">
         {TABS.map(t => (
@@ -87,38 +87,47 @@ export function Orders() {
         </p>
       )}
 
-      <ul style={s.list} className="card-list">
-        {orders.map(order => (
-          <li key={order.id}>
-            <Link to={`/orders/${order.id}`} style={s.row}>
-              <div style={s.main}>
-                <div><b>{order.customerName || 'No name'}</b></div>
-                <div style={s.muted}>
-                  {order.itemCount} {order.itemCount === 1 ? 'piece' : 'pieces'}
-                  {order.note ? ` · ${order.note}` : ''}
-                </div>
-                <div style={{ ...s.muted, whiteSpace: 'nowrap' }}>{order.invoiceNo}</div>
-              </div>
-              {/* Two facts, two tags: money, and where the goods are. A date goes red once it has passed. */}
-              <div style={s.right}>
-                <div style={s.tags}>
-                  {order.owedPaise > 0
-                    ? <span className="chip warn">{rupees(order.owedPaise)} due</span>
-                    : order.writtenOffPaise > 0
-                      ? <span className="chip warn">{rupees(order.writtenOffPaise)} written off</span>
-                      : <span className="chip good">Paid</span>}
-                  <span className={`chip${order.fulfilment === 'READY' ? ' brand' : ''}`}>{WHERE[order.fulfilment]}</span>
-                </div>
-                {order.promisedAt && order.fulfilment !== 'HANDED_OVER' && (
-                  <div style={order.overdue ? s.late : s.muted}>
-                    {order.overdue ? 'Late · ' : 'Collect '}{when(order.promisedAt)}
-                  </div>
-                )}
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {orders.length > 0 && (
+        <div className="ltable" style={{ '--cols': 'minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.9fr) minmax(220px, auto)' }}>
+          <div className="ltable-head" aria-hidden="true">
+            <span>Customer</span><span>Bill</span><span>Collect</span><span>Money and goods</span>
+          </div>
+          <ul>
+            {orders.map(order => (
+              <li key={order.id}>
+                <Link to={`/orders/${order.id}`} className="lrow">
+                  <span>
+                    <b className="line">{order.customerName || 'No name'}</b>
+                    <span className="line soft">
+                      {order.itemCount} {order.itemCount === 1 ? 'piece' : 'pieces'}
+                      {order.note ? ` · ${order.note}` : ''}
+                    </span>
+                  </span>
+                  <span className="fold soft" style={{ whiteSpace: 'nowrap' }}>{order.invoiceNo}</span>
+                  <span className="fold">
+                    {order.promisedAt && order.fulfilment !== 'HANDED_OVER' && (
+                        <span style={order.overdue ? s.late : s.muted}>
+                          {order.overdue ? 'Late · ' : 'Collect '}{when(order.promisedAt)}
+                        </span>
+                      )}
+                  </span>
+                  {/* Two facts, two tags: money, and where the goods are. A date goes red once it has passed. */}
+                  <span style={s.right} className="end tall">
+                    <span style={s.tags}>
+                      {order.owedPaise > 0
+                        ? <span className="chip warn">{rupees(order.owedPaise)} due</span>
+                        : order.writtenOffPaise > 0
+                          ? <span className="chip warn">{rupees(order.writtenOffPaise)} written off</span>
+                          : <span className="chip good">Paid</span>}
+                      <span className={`chip${order.fulfilment === 'READY' ? ' brand' : ''}`}>{WHERE[order.fulfilment]}</span>
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }

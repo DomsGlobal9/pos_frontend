@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { loadInventoryLink, connectInventory, disconnectInventory, retryInventory, leaveOutOfInventory, syncInventoryItems, setInventoryWhenDown, resendInventoryFrom, messageFor } from '../lib/api.js'
 import { askYesNo } from '../components/Ask.jsx'
 import { BackButton } from '../components/NavLinks.jsx'
+import { Link2, Unlink } from 'lucide-react'
 
 /**
  * The owner's Inventory link. POS-INV-001, -009, POS-SYNC-006.
@@ -63,27 +64,34 @@ export default function InventoryLink() {
     finally { setBusy(false) }
   }
 
-  if (isLoading) return <p style={s.page}>Loading…</p>
+  if (isLoading) return <p className="screen">Loading…</p>
   if (isError) return <p style={{ ...s.page, ...s.bad }}>{messageFor(error)}</p>
 
   const connected = data.mode === 'CONNECTED'
   const manage = data.mayManage
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={s.title}>Inventory link</h1>
+    <div className="screen"><BackButton />
+      <div className="screen-head"><h1>Inventory link</h1></div>
 
-      <p style={s.lead}>
-        {connected
-          ? 'This till sells from your Inventory items and sends every sale and return back, so stock stays right.'
-          : data.mode === 'DISCONNECTED'
-            ? 'Disconnected. The till sells from its own item list; sales made now are sent when you connect again.'
-            : 'Not connected. The till uses its own item list.'}
-      </p>
-
-      {!data.deploymentHasInventory && data.mode === 'STANDALONE' && (
-        <p style={s.muted}>This till is not set up to reach an Inventory. Ask ScaleEzy support if you use Inventory.</p>
-      )}
+      {/* Where the link stands, as a card with its state in colour, not a line of text on an empty page (7 Dec). */}
+      <section className="panel" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center', columnGap: 16 }}>
+        <span style={{ ...s.stateIcon, ...(connected ? s.stateOn : data.mode === 'DISCONNECTED' ? s.stateWarn : null) }}>
+          {connected ? <Link2 size={22} aria-hidden="true" /> : <Unlink size={22} aria-hidden="true" />}
+        </span>
+        <div style={{ display: 'grid', gap: 4, minWidth: 0 }}>
+          <p style={{ ...s.lead, margin: 0 }}>
+            {connected
+              ? 'This till sells from your Inventory items and sends every sale and return back, so stock stays right.'
+              : data.mode === 'DISCONNECTED'
+                ? 'Disconnected. The till sells from its own item list; sales made now are sent when you connect again.'
+                : 'Not connected. The till uses its own item list.'}
+          </p>
+          {!data.deploymentHasInventory && data.mode === 'STANDALONE' && (
+            <p style={s.muted}>This till is not set up to reach an Inventory. Ask ScaleEzy support if you use Inventory.</p>
+          )}
+        </div>
+      </section>
 
       {data.blocked && (
         <section style={s.alert}>
@@ -319,6 +327,9 @@ const Row = ({ label, value }) => (
 const shortWhen = (at) => new Date(at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 
 const s = {
+  stateIcon: { width: 48, height: 48, borderRadius: 14, display: 'grid', placeItems: 'center', background: 'var(--panel-soft)', color: 'var(--ink-soft)', border: '1px solid var(--line)' },
+  stateOn: { background: 'var(--brand-tint)', color: 'var(--brand-deep)', borderColor: 'var(--brand-tint-strong)' },
+  stateWarn: { background: 'var(--warn-tint)', color: 'var(--warn)', borderColor: '#f6dfb4' },
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start' },
   title: { margin: 0, fontSize: 22 },
   lead: { margin: 0 },

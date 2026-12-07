@@ -806,3 +806,78 @@ button.back-link { background: none; box-shadow: none; cursor: pointer; }
   .rf-say .rf-amount { font-size: 30px; }
 }
 @media (max-width: 860px) { .rf-wrap { padding: 12px 16px 32px; } }
+
+/*
+ * SCREENS THAT USE THE SCREEN (7 Dec, owner: "do all screens like this", "all devices, nothing should break").
+ * Every screen was a 720 px column in the middle of grey on a laptop. Now one frame, up to 1240 px, with lists
+ * that become tables on a wide screen and fold back to two-line cards below 900 px, and work screens in two
+ * columns that stack on a tablet.
+ */
+.screen { width: 100%; max-width: 1240px; margin: 0 auto; padding: 14px 24px 40px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+.screen-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 16px; flex-wrap: wrap; min-width: 0; }
+.screen-head h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+.screen-head .screen-sub { margin: 2px 0 0; color: var(--ink-soft); font-size: 14px; }
+.screen-head .screen-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Two columns: the main work and what goes beside it. One column on a tablet. */
+.cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; min-width: 0; }
+.cols > * { min-width: 0; display: grid; gap: 16px; align-content: start; }
+.cols.even { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+/* Cards that fill the row, as many as fit. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: stretch; min-width: 0; }
+.panel {
+  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; container-type: inline-size;
+}
+.panel > h2, .panel-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 14px 16px; display: grid; gap: 4px; min-width: 0; }
+.stat > span { font-size: 13px; color: var(--ink-soft); }
+.stat > b { font-size: 24px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.stat.strong { background: var(--brand-deep); border-color: var(--brand-deep); color: #fff; }
+.stat.strong > span { color: rgba(255, 255, 255, 0.75); }
+
+/* A list as a table: --cols sets the columns on a wide screen; below 900 px a row is a two-line card again. */
+.ltable { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; min-width: 0; }
+.ltable-head, .lrow { display: grid; grid-template-columns: var(--cols); gap: 14px; align-items: center; padding: 0 18px; }
+.ltable-head { min-height: 40px; font-size: 12.5px; font-weight: 600; color: var(--ink-soft); background: var(--panel-soft); border-bottom: 1px solid var(--line); }
+.lrow { min-height: 60px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.ltable ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 !important; }
+.ltable li:last-child > .lrow, .ltable > .lrow:last-child { border-bottom: 0; }
+a.lrow:hover, a.lrow:focus-visible { background: var(--brand-tint); }
+.lrow > * { min-width: 0; overflow-wrap: anywhere; }
+.lrow .num, .ltable-head .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lrow .soft { color: var(--ink-soft); font-size: 13.5px; }
+.lrow .strong { font-weight: 700; }
+.line { display: block; }
+/* Which of a row's parts show: these win over everything else, on purpose. */
+.narrow-only { display: none !important; }
+@media (max-width: 899px) {
+  .ltable-head { display: none; }
+  .lrow { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .wide-only { display: none !important; }
+  .narrow-only { display: inline !important; }
+  .narrow-only.line { display: block !important; }
+  /* One element per fact (7 Dec: a hidden copy was read out twice and found first by the checks): a .fold cell
+     moves under the first one, and .end holds the right-hand side across both rows. */
+  .lrow > .fold { grid-column: 1; }
+  .lrow > .end { grid-column: 2; grid-row: 1; text-align: right; }
+  .lrow > .end2 { grid-column: 2; grid-row: 2; text-align: right; }
+  .lrow > .end.tall { grid-row: 1 / span 3; align-self: center; }
+}
+@media (max-width: 1099px) {
+  .cols, .cols.even { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .screen { padding: 12px 16px 32px; }
+  .screen-head h1 { font-size: 22px; }
+}
+
+/* More's tiles (7 Dec): a tile lifts a little under the pointer, so it reads as something to open. */
+.more-tiles { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.more-tiles > li > a:hover { border-color: var(--brand-deep) !important; background: var(--brand-tint) !important; }
+
+/* Activity on a wide screen: what happened, who and the details, when -- one line each (7 Dec). */
+@media (min-width: 900px) {
+  .act-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto !important; align-items: baseline; column-gap: 20px !important; }
+  .act-row .act-when { text-align: right; white-space: nowrap; }
+}

@@ -34,17 +34,18 @@ export default function Devices() {
     }
   }
 
-  if (isLoading) return <p style={s.page}>Loading…</p>
+  if (isLoading) return <p className="screen">Loading…</p>
   if (isError) return <p style={{ ...s.page, color: 'var(--bad)' }}>{messageFor(error)}</p>
 
   const me = deviceId()
 
   return (
-    <div style={s.page}><BackButton />
+    <div className="screen"><BackButton />
       <h1 style={{ margin: 0 }}>Devices</h1>
       <p style={s.muted}>Every screen the till has been opened on. A device appears here by itself the first time it opens the till.</p>
 
-      <ul style={s.list} className="card-list">
+      {/* A card per device, as many to a row as fit (7 Dec): each was a tall row with its button on a line of its own. */}
+      <ul style={s.list} className="tiles">
         {data.devices.map(d => {
           const phone = /Android|iPhone|iPad/.test(d.userAgent ?? '')
           return (
@@ -112,8 +113,8 @@ function ago(at) {
 
 const s = {
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 860, alignContent: 'start' },
-  list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid' },
-  row: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: '14px 0', borderBottom: '1px solid var(--line)' },
+  list: { listStyle: 'none', margin: 0, padding: 0 },
+  row: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: 16, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', minWidth: 0 },
   icon: { display: 'grid', placeItems: 'center', width: 38, height: 38, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand-deep)', flex: 'none' },
   title: { display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, flexWrap: 'wrap' },
   tags: { display: 'flex', gap: 6, flexWrap: 'wrap' },

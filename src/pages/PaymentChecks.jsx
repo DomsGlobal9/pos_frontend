@@ -92,8 +92,8 @@ export default function PaymentChecks() {
   const payments = data ?? []
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={s.title}>Payments to check</h1>
+    <div className="screen"><BackButton />
+      <div className="screen-head"><h1>Payments to check</h1></div>
       <p style={s.intro}>
         These were taken without confirmation. Check each one against the bank, then say what you
         found. <b>Never ask the customer to pay again</b> — the money may already be in.

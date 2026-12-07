@@ -297,7 +297,7 @@ const s = {
   who: { fontSize: 12, color: 'var(--ink-soft)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 },
   whoName: { whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', minWidth: 0 },
   switch: { display: 'inline-flex', alignItems: 'center', gap: 5, minHeight: 26, padding: '0 10px', fontSize: 12, fontWeight: 600, borderRadius: 99, flexShrink: 0, color: 'var(--brand-deep)' },
-  switchIcon: { display: 'grid', placeItems: 'center', minHeight: 28, height: 28, width: 28, padding: 0, borderRadius: 99, flexShrink: 0, color: 'var(--brand-deep)', background: 'var(--brand-tint)', borderColor: 'transparent', boxShadow: 'none' },
+  switchIcon: { display: 'grid', placeItems: 'center', minHeight: 40, height: 40, width: 40, padding: 0, borderRadius: 99, flexShrink: 0, color: 'var(--brand-deep)', background: 'var(--brand-tint)', borderColor: 'transparent', boxShadow: 'none' },
   state: { fontSize: 12, textAlign: 'right', whiteSpace: 'normal', flex: '0 1 auto' },
   updateBar: {
     display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap',

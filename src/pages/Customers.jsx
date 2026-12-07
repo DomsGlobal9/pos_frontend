@@ -30,8 +30,8 @@ export function Customers() {
   const customers = data ?? []
 
   return (
-    <div style={s.page}>
-      <h1 style={s.title}>Customers</h1>
+    <div className="screen">
+      <div className="screen-head"><h1>Customers</h1></div>
 
       <input
         value={q}
@@ -51,24 +51,25 @@ export function Customers() {
         </p>
       )}
 
-      <ul style={s.list} className="card-list">
-        {customers.map(customer => (
-          <li key={customer.id}>
-            <Link to={`/customers/${customer.id}`} style={s.row}>
-              <div style={s.main}>
-                <div><b>{customer.name || 'No name'}</b></div>
-                <div style={s.muted}>{customer.phoneDisplay}</div>
-              </div>
-              <div style={s.right}>
-                <div>{rupees(customer.lifetimeSpentPaise)}</div>
-                <div style={s.muted}>
-                  {customer.visitCount} {customer.visitCount === 1 ? 'visit' : 'visits'}
-                </div>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {customers.length > 0 && (
+        <div className="ltable" style={{ '--cols': 'minmax(0, 1.6fr) minmax(0, 1fr) 90px 140px' }}>
+          <div className="ltable-head" aria-hidden="true">
+            <span>Name</span><span>Phone</span><span className="num">Visits</span><span className="num">Spent here</span>
+          </div>
+          <ul>
+            {customers.map(customer => (
+              <li key={customer.id}>
+                <Link to={`/customers/${customer.id}`} className="lrow">
+                  <b>{customer.name || 'No name'}</b>
+                  <span className="fold soft">{customer.phoneDisplay}</span>
+                  <span className="end2 num soft">{customer.visitCount}<span className="narrow-only"> {customer.visitCount === 1 ? 'visit' : 'visits'}</span></span>
+                  <span className="end num">{rupees(customer.lifetimeSpentPaise)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   )
 }
@@ -204,103 +205,115 @@ export function CustomerDetail() {
     )
   }
 
+  const hasCredit = data.storeCreditPaise > 0 || data.creditHistory?.length > 0
   return (
-    <div style={s.page}>
+    <div className="screen">
       <BackLink to="/customers">All customers</BackLink>
 
-      <div>
+      {/* Who they are, then what they are worth to the shop, then their bills beside their account (7 Dec). */}
+      <section className="panel">
         <h1 style={s.title}>{data.name || 'No name'}</h1>
         {/* The number, and beside it (or under it, on a narrow screen) the way to fix the name: no dot left hanging when it wraps. */}
-        <div style={{ ...s.muted, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 }}>
+        <div style={{ ...s.muted, fontSize: 14, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 6 }}>
           <span style={{ whiteSpace: 'nowrap' }}>{data.phoneDisplay}</span>
           <ChangeName customer={data} />
         </div>
         {data.gstin && <div style={s.muted}>GSTIN {data.gstin}</div>}
         {data.address && <div style={{ ...s.muted, whiteSpace: 'pre-line' }}>{data.address}</div>}
-      </div>
-
-      <BusinessDetails customer={data} />
-
-      <div style={s.tiles}>
-        <Tile label="Visits" value={String(data.visitCount)} />
-        <Tile label="Spent here" value={rupees(data.lifetimeSpentPaise)} />
-      </div>
-
-      <CreditAllowed customer={data} />
-
-      {/* POS-CUST-011. Only when there is something -- a zero here is noise on every card. */}
-      {data.owedPaise > 0 && (
-        <LinkChip to="/orders" tone="warn" style={{ justifySelf: 'start' }}>
-          Owes {rupees(data.owedPaise)}
-        </LinkChip>
-      )}
-
-      {/* POS-CUST-012. Only when there is some, with the reason under it. */}
-      {(data.storeCreditPaise > 0 || data.creditHistory?.length > 0) && (
-        <section>
-          <h2 style={s.heading}>Store credit: {data.storeCreditPaise == null ? 'Inventory did not answer just now' : rupees(data.storeCreditPaise)}</h2>
-          <ul style={s.list} className="card-list">
-            {data.creditHistory.map(entry => (
-              <li key={entry.id} style={s.creditRow}>
-                <span>
-                  {entry.note ?? (entry.amountPaise > 0 ? 'Given' : 'Spent')}
-                  {entry.documentNo && (
-                    <Link to={entry.documentKind === 'CREDIT_NOTE' ? `/returns/${entry.documentId}` : `/bills/${entry.documentId}`} style={s.muted}>
-                      {' '}· {entry.documentNo}
-                    </Link>
-                  )}
-                  <span style={s.muted}> · {new Date(entry.createdAt).toLocaleDateString('en-IN')}</span>
-                </span>
-                <b>{entry.amountPaise > 0 ? '+' : '−'}{rupees(Math.abs(entry.amountPaise))}</b>
-              </li>
-            ))}
-          </ul>
-          {data.mayPayOut && data.storeCreditPaise > 0 && <PayOut customer={data} />}
-        </section>
-      )}
-
-      {data.note && <p style={s.note}>{data.note}</p>}
-
-      <div style={s.muted}>
-        {data.marketingConsent ? 'Happy to receive offers' : 'Has not agreed to offers'}
-        {data.firstSeenAt && ` · first visit ${new Date(data.firstSeenAt).toLocaleDateString('en-IN')}`}
-      </div>
-
-      <section>
-        <h2 style={s.heading}>Recent bills</h2>
-        {data.recent.length === 0 && <p style={s.muted}>Nothing bought yet.</p>}
-        <ul style={s.list} className="card-list">
-          {data.recent.map(sale => (
-            <li key={sale.id}>
-              <Link to={`/bills/${sale.id}`} style={s.row}>
-                <div style={s.main}>
-                  <div><b>{rupees(sale.totalPaise)}</b>
-                    <span style={s.muted}> · {sale.itemCount} {sale.itemCount === 1 ? 'item' : 'items'}</span>
-                  </div>
-                  <div style={s.muted}>
-                    {sale.invoiceNo}
-                    {/* POS-CUST-015. */}
-                    {sale.status === 'RETURNED'
-                      ? ' · returned'
-                      : sale.returnedPaise > 0 ? ` · ${rupees(sale.returnedPaise)} returned` : ''}
-                  </div>
-                </div>
-                <div style={s.muted}>
-                  {new Date(sale.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
       </section>
+
+      <div className="stat-row">
+        <Tile label="Visits" value={String(data.visitCount)} />
+        <Tile label="Spent here" value={rupees(data.lifetimeSpentPaise)} strong />
+        {hasCredit && <Tile label="Store credit" value={data.storeCreditPaise == null ? '—' : rupees(data.storeCreditPaise)} />}
+        {/* POS-CUST-011. Only when there is something -- a zero here is noise on every card. */}
+        {data.owedPaise > 0 && (
+          <LinkChip to="/orders" tone="warn" style={{ alignSelf: 'center', justifySelf: 'start' }}>
+            Owes {rupees(data.owedPaise)}
+          </LinkChip>
+        )}
+      </div>
+
+      <div className="cols">
+        <div>
+          <section className="panel">
+            <h2>Recent bills</h2>
+            {data.recent.length === 0 && <p style={{ ...s.muted, fontSize: 14, margin: 0 }}>Nothing bought yet.</p>}
+            {data.recent.length > 0 && (
+              <div className="ltable" style={{ '--cols': 'minmax(0, 1.3fr) 70px minmax(0, 1fr) 110px', boxShadow: 'none' }}>
+                <div className="ltable-head" aria-hidden="true">
+                  <span>Bill</span><span className="num">Items</span><span>When</span><span className="num">Amount</span>
+                </div>
+                <ul>
+                  {data.recent.map(sale => (
+                    <li key={sale.id}>
+                      <Link to={`/bills/${sale.id}`} className="lrow">
+                        <span>
+                          <span className="line strong">{sale.invoiceNo}</span>
+                          {/* POS-CUST-015: said with the bill's number, "INV/… · returned", as the history always has. */}
+                          {(sale.status === 'RETURNED' || sale.returnedPaise > 0) && (
+                            <span className="line" style={{ color: 'var(--warn)', fontSize: 13 }}>
+                              {sale.invoiceNo} · {sale.status === 'RETURNED' ? 'returned' : `${rupees(sale.returnedPaise)} returned`}
+                            </span>
+                          )}
+                        </span>
+                        <span className="wide-only num">{sale.itemCount}</span>
+                        <span className="end2 soft">{new Date(sale.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>
+                        <span className="end num strong">{rupees(sale.totalPaise)}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <div>
+          <section className="panel">
+            <h2>Account</h2>
+            <CreditAllowed customer={data} />
+            <BusinessDetails customer={data} />
+            <div style={s.muted}>
+              {data.marketingConsent ? 'Happy to receive offers' : 'Has not agreed to offers'}
+              {data.firstSeenAt && `, first visit ${new Date(data.firstSeenAt).toLocaleDateString('en-IN')}`}
+            </div>
+            {data.note && <p style={s.note}>{data.note}</p>}
+          </section>
+
+          {/* POS-CUST-012. Only when there is some, with the reason under it. */}
+          {hasCredit && (
+            <section className="panel">
+              <h2>Store credit: {data.storeCreditPaise == null ? 'Inventory did not answer just now' : rupees(data.storeCreditPaise)}</h2>
+              <ul style={s.list}>
+                {data.creditHistory.map(entry => (
+                  <li key={entry.id} style={s.creditRow}>
+                    <span>
+                      {entry.note ?? (entry.amountPaise > 0 ? 'Given' : 'Spent')}
+                      {entry.documentNo && (
+                        <Link to={entry.documentKind === 'CREDIT_NOTE' ? `/returns/${entry.documentId}` : `/bills/${entry.documentId}`} style={s.muted}>
+                          {' '}· {entry.documentNo}
+                        </Link>
+                      )}
+                      <span style={s.muted}> · {new Date(entry.createdAt).toLocaleDateString('en-IN')}</span>
+                    </span>
+                    <b>{entry.amountPaise > 0 ? '+' : '−'}{rupees(Math.abs(entry.amountPaise))}</b>
+                  </li>
+                ))}
+              </ul>
+              {data.mayPayOut && data.storeCreditPaise > 0 && <PayOut customer={data} />}
+            </section>
+          )}
+        </div>
+      </div>
     </div>
   )
 }
 
-const Tile = ({ label, value }) => (
-  <div style={s.tile}>
-    <div style={s.muted}>{label}</div>
-    <div style={s.tileValue}>{value}</div>
+const Tile = ({ label, value, strong }) => (
+  <div className={`stat${strong ? ' strong' : ''}`}>
+    <span>{label}</span>
+    <b>{value}</b>
   </div>
 )
 
@@ -312,7 +325,7 @@ const s = {
   payGo: { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' },
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start' },
   state: { padding: 16, display: 'grid', gap: 10, justifyItems: 'start' },
-  title: { margin: 0, fontSize: 22 },
+  title: { margin: 0, fontSize: 26, letterSpacing: '-0.02em' },
   heading: { margin: '0 0 8px', fontSize: 13, color: 'var(--ink-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' },
   tiles: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 },
   tile: { border: '1px solid var(--line)', borderRadius: 14, padding: 16, background: 'var(--panel)', boxShadow: 'var(--shadow)' },

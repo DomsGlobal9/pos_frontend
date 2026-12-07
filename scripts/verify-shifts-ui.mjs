@@ -163,7 +163,7 @@ execSync(
 
 await page.goto(`${WEB}/day-close`, { waitUntil: 'networkidle' });
 await pickDate(page.getByLabel('Day'), date);
-await page.getByText('Net sales').waitFor();
+await page.getByText('Net sales').first().waitFor();
 await page.waitForTimeout(500);
 const dayText = await text();
 ok('the day shows its sale, paid by UPI', dayText.includes('₹1,299') && dayText.includes('UPI'));

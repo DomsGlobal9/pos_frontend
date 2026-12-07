@@ -91,8 +91,8 @@ export default function Audit() {
   const { data, isLoading, isError, error } = useQuery({ queryKey: ['audit'], queryFn: loadAudit })
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={s.title}>Activity</h1>
+    <div className="screen"><BackButton />
+      <div className="screen-head"><h1>Activity</h1></div>
       <p style={s.muted}>Discounts over the limit, price changes and approvals — newest first.</p>
 
       {isLoading && <p style={s.muted}>Loading…</p>}
@@ -105,7 +105,7 @@ export default function Audit() {
         {(data ?? []).map(row => {
           const d = row.detail ?? {}
           return (
-            <li key={row.id} style={s.row}>
+            <li key={row.id} style={s.row} className="act-row">
               <div>
                 <b>{LABEL[row.action] ?? row.action}</b>
                 {row.subject && <span style={s.muted}> · {row.subject}</span>}
@@ -119,7 +119,7 @@ export default function Audit() {
                 {d.reason ? ` · "${d.reason}"` : ''}
                 {d.lockedForSeconds ? ` · ${d.wrongTries} wrong PINs typed, no approvals for ${Math.round(d.lockedForSeconds / 60)} min` : ''}
               </div>
-              <div style={s.muted}>{new Date(row.createdAt).toLocaleString('en-IN')}</div>
+              <div style={s.muted} className="act-when">{new Date(row.createdAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
             </li>
           )
         })}

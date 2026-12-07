@@ -95,6 +95,33 @@ export default function Reports() {
             {(r.sales.offersPaise ?? 0) > 0 && <Tile label="Offers" value={rupees(r.sales.offersPaise)} />}
           </section>
 
+          {/* Full width: six money columns did not fit half the screen, and the last was cut off (7 Dec). */}
+          {/* POS-RPT-007 */}
+          <Card title="GST">
+            {r.tax.length === 0 ? <p style={s.muted}>No bills.</p> : (
+              <div style={{ overflowX: 'auto' }}>
+                <table style={s.table}>
+                  <thead>
+                    <tr><th style={s.th}>Rate</th><th style={s.thR}>Taxable</th><th style={s.thR}>CGST</th><th style={s.thR}>SGST</th><th style={s.thR}>IGST</th><th style={s.thR}>Tax</th></tr>
+                  </thead>
+                  <tbody>
+                    {r.tax.map(t => (
+                      <tr key={t.rate}>
+                        <td style={s.td}><b>{t.rate}%</b></td>
+                        <td style={s.tdR}>{rupees(t.net.taxable)}</td>
+                        <td style={s.tdR}>{rupees(t.net.cgst)}</td>
+                        <td style={s.tdR}>{rupees(t.net.sgst)}</td>
+                        <td style={s.tdR}>{rupees(t.net.igst)}</td>
+                        <td style={s.tdR}><b>{rupees(t.net.tax)}</b></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <p style={s.muted}>After credit notes. Charged on bills less reversed on returns, by the rate each line was billed at.</p>
+          </Card>
+
           <div style={wide ? s.twoCol : s.oneCol}>
             <div style={s.col}>
               {/* Gift vouchers (22 Oct): money in that the shop owes in goods -- not sales. */}
@@ -204,31 +231,6 @@ export default function Reports() {
             </div>
 
             <div style={s.col}>
-              {/* POS-RPT-007 */}
-              <Card title="GST">
-                {r.tax.length === 0 ? <p style={s.muted}>No bills.</p> : (
-                  <div style={{ overflowX: 'auto' }}>
-                    <table style={s.table}>
-                      <thead>
-                        <tr><th style={s.th}>Rate</th><th style={s.thR}>Taxable</th><th style={s.thR}>CGST</th><th style={s.thR}>SGST</th><th style={s.thR}>IGST</th><th style={s.thR}>Tax</th></tr>
-                      </thead>
-                      <tbody>
-                        {r.tax.map(t => (
-                          <tr key={t.rate}>
-                            <td style={s.td}><b>{t.rate}%</b></td>
-                            <td style={s.tdR}>{rupees(t.net.taxable)}</td>
-                            <td style={s.tdR}>{rupees(t.net.cgst)}</td>
-                            <td style={s.tdR}>{rupees(t.net.sgst)}</td>
-                            <td style={s.tdR}>{rupees(t.net.igst)}</td>
-                            <td style={s.tdR}><b>{rupees(t.net.tax)}</b></td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-                <p style={s.muted}>After credit notes. Charged on bills less reversed on returns, by the rate each line was billed at.</p>
-              </Card>
 
               {/* POS-RPT-008 */}
               {!limited && (
@@ -364,7 +366,7 @@ const s = {
   twoCol: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 16, alignItems: 'start' },
   col: { display: 'grid', gap: 14, alignContent: 'start', minWidth: 0 },
   card: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 10, padding: 16, borderRadius: 16, background: 'var(--panel)', border: '1px solid var(--line)', boxShadow: 'var(--shadow)', minWidth: 0 },
-  cardTitle: { margin: 0, fontSize: 13, fontWeight: 700, color: 'var(--ink-soft)', textTransform: 'uppercase', letterSpacing: '0.06em' },
+  cardTitle: { margin: 0, fontSize: 16, fontWeight: 700, color: 'var(--ink)', letterSpacing: '-0.01em' },
   subhead: { fontSize: 12, fontWeight: 700, color: 'var(--ink-soft)', marginTop: 6 },
   bars: { display: 'grid', gap: 10 },
   bar: { display: 'grid', gap: 5 },
@@ -375,8 +377,8 @@ const s = {
   line: { display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 14 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
   table: { width: '100%', borderCollapse: 'collapse', fontSize: 14 },
-  th: { textAlign: 'left', fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ink-soft)', padding: '8px 6px', borderBottom: '1px solid var(--line)' },
-  thR: { textAlign: 'right', fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ink-soft)', padding: '8px 6px', borderBottom: '1px solid var(--line)' },
+  th: { textAlign: 'left', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', padding: '8px 6px', borderBottom: '1px solid var(--line)' },
+  thR: { textAlign: 'right', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', padding: '8px 6px', borderBottom: '1px solid var(--line)' },
   td: { padding: '9px 6px', borderBottom: '1px solid var(--line)' },
   tdR: { padding: '9px 6px', borderBottom: '1px solid var(--line)', textAlign: 'right', whiteSpace: 'nowrap' },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', boxShadow: 'none' },

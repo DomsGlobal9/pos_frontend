@@ -46,7 +46,7 @@ export default function Labels() {
    */
 
   return (
-    <div style={s.page}>
+    <div className="screen">
       {/* Only the sheet prints, at the size of the paper it is going on. */}
       <style>{`
         .label svg { width: 100%; height: 100%; display: block; }

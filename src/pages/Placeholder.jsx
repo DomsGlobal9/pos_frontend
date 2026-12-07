@@ -16,8 +16,8 @@ import { Link } from 'react-router-dom'
  */
 export default function Placeholder({ title, does, arriving }) {
   return (
-    <div style={s.page}>
-      <h1 style={s.title}>{title}</h1>
+    <div className="screen">
+      <div className="screen-head"><h1>{title}</h1></div>
       <p style={s.body}>{does}</p>
       <p style={s.muted}>{arriving}</p>
       <Link to="/sell" style={s.action}>Go to Sell</Link>

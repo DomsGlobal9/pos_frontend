@@ -45,7 +45,7 @@ export default function Connections() {
   const reports = perms.includes('report:view')
 
   return (
-    <div style={s.page}><BackButton />
+    <div className="screen"><BackButton />
       <h1 style={{ margin: 0 }}>Connections</h1>
       {!owner && <p style={s.muted}>Only the owner can set up connections to other software.{reports ? ' You can still download sales for the accountant below.' : ''}</p>}
       {owner && <Boutique />}

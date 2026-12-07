@@ -100,11 +100,13 @@ export default function Settings() {
   }
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={{ margin: 0 }}>Settings</h1>
+    <div className="screen"><BackButton />
+      <div className="screen-head"><h1>Settings</h1></div>
 
       <ShopDetailsSettings shop={shop} owner={owner} connected={connected} />
 
+      {/* Two cards to a row on a wide screen, one on a tablet (7 Dec). */}
+      <div className="cols even">
       <section style={s.card} aria-label="UPI payments">
         <div style={s.head}><span style={s.icon}><QrCode size={18} aria-hidden="true" /></span><b>UPI payments</b></div>
         <p style={s.muted}>
@@ -204,8 +206,12 @@ export default function Settings() {
         ) : <p style={s.muted}>Only the owner can change this.</p>}
       </section>
 
-      <Link to="/inventory-link" style={s.row}><span style={s.icon}><Boxes size={18} aria-hidden="true" /></span>Inventory link</Link>
-      <Link to="/devices" style={s.row}><span style={s.icon}><Monitor size={18} aria-hidden="true" /></span>Devices</Link>
+      </div>
+
+      <div className="cols even">
+        <Link to="/inventory-link" style={s.row}><span style={s.icon}><Boxes size={18} aria-hidden="true" /></span>Inventory link</Link>
+        <Link to="/devices" style={s.row}><span style={s.icon}><Monitor size={18} aria-hidden="true" /></span>Devices</Link>
+      </div>
 
       <p style={s.muted}>
         {connected
@@ -244,7 +250,7 @@ function toJpeg(file) {
 
 const s = {
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start' },
-  card: { display: 'grid', gap: 10, padding: 16, borderRadius: 16, background: 'var(--panel)', border: '1px solid var(--line)', boxShadow: 'var(--shadow)' },
+  card: { display: 'grid', gap: 10, alignContent: 'start', minWidth: 0, padding: 16, borderRadius: 16, background: 'var(--panel)', border: '1px solid var(--line)', boxShadow: 'var(--shadow)' },
   head: { display: 'flex', alignItems: 'center', gap: 10, fontSize: 16 },
   icon: { display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand-deep)', flex: 'none' },
   label: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)' },

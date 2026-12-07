@@ -68,8 +68,8 @@ export default function Bills() {
   const bills = data?.pages.flatMap(p => p?.bills ?? []) ?? []
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={s.title}>Bills</h1>
+    <div className="screen"><BackButton />
+      <div className="screen-head"><h1>Bills</h1></div>
 
       {/* One row on a computer, search over two drop-downs on a phone (17 Nov: three boxes stacked full width). */}
       <div className="filter-row">
@@ -110,29 +110,32 @@ export default function Bills() {
         </p>
       )}
 
-      <ul style={s.list} className="card-list" ref={list} onKeyDown={walk}>
-        {bills.map(bill => (
-          <li key={bill.id}>
-            <Link to={`/bills/${bill.id}`} style={s.row} data-bill>
-              <div style={s.rowMain}>
-                <div>
-                  <b>{rupees(bill.totalPaise)}</b>
-                  <span style={s.muted}>
-                    {' · '}{bill.itemCount} {bill.itemCount === 1 ? 'item' : 'items'}
-                    {bill.customerName ? ` · ${bill.customerName}` : ''}
+      {/* A table on a wide screen, two-line cards below 900 px (7 Dec). Each row is still one link to its bill. */}
+      {bills.length > 0 && (
+        <div className="ltable" style={{ '--cols': 'minmax(0, 1.1fr) minmax(0, 1.2fr) 70px minmax(0, 1fr) 90px 120px' }}>
+          <div className="ltable-head" aria-hidden="true">
+            <span>Bill</span><span>Customer</span><span className="num">Items</span><span>Paid by</span><span>When</span><span className="num">Amount</span>
+          </div>
+          <ul style={s.list} ref={list} onKeyDown={walk}>
+            {bills.map(bill => (
+              <li key={bill.id}>
+                <Link to={`/bills/${bill.id}`} className="lrow" data-bill>
+                  {/* One element per fact; below 900 px the cells fold into two lines (index.css .fold/.end). */}
+                  <span>
+                    <span className="line strong">{bill.invoiceNo}</span>
+                    {bill.printCount > 1 && <span className="line soft">{bill.printCount} copies printed</span>}
                   </span>
-                </div>
-                <div style={s.muted}>
-                  {bill.invoiceNo}
-                  {bill.methods.length > 0 && ` · ${bill.methods.map(pretty).join(' + ')}`}
-                  {bill.printCount > 1 && ` · ${bill.printCount} copies printed`}
-                </div>
-              </div>
-              <div style={s.when}>{stamp(bill.createdAt)}</div>
-            </Link>
-          </li>
-        ))}
-      </ul>
+                  <span className="fold">{bill.customerName || <span className="soft">Walk-in</span>}</span>
+                  <span className="wide-only num">{bill.itemCount}</span>
+                  <span className="fold soft">{bill.methods.map(pretty).join(' + ') || '—'}</span>
+                  <span className="end2 soft" style={{ whiteSpace: 'nowrap' }}>{stamp(bill.createdAt)}</span>
+                  <span className="end num strong">{rupees(bill.totalPaise)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {hasNextPage && (
         <button onClick={() => fetchNextPage()} disabled={isFetching}>

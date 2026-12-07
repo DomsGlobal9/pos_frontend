@@ -91,7 +91,7 @@ export default function Items() {
    */
   if (data.fromInventory) {
     return (
-      <div style={s.page}><BackButton />
+      <div className="screen"><BackButton />
         <h1>Items</h1>
         <p style={s.muted}>
           This shop’s items come from {shop?.boutiqueRun ? 'the Boutique app' : 'Inventory'}. Add and price them there; they
@@ -102,15 +102,17 @@ export default function Items() {
   }
 
   return (
-    <div style={s.page}><BackButton />
-      <div style={s.head}>
+    <div className="screen"><BackButton />
+      <div className="screen-head">
         <h1>Items</h1>
-        <Link to="/labels" className="btn-quiet">Print barcode labels</Link>
-        {!form && (
-          <button style={s.primary} onClick={() => setForm({ ...EMPTY })}>
-            <Plus size={16} aria-hidden="true" /> Add item
-          </button>
-        )}
+        <div className="screen-actions">
+          <Link to="/labels" className="btn-quiet">Print barcode labels</Link>
+          {!form && (
+            <button style={s.primary} onClick={() => setForm({ ...EMPTY })}>
+              <Plus size={16} aria-hidden="true" /> Add item
+            </button>
+          )}
+        </div>
       </div>
       <p style={s.muted}>
         What this till can sell. {data.total} in all{data.shown < data.total ? `, showing ${data.shown}` : ''}.
@@ -247,10 +249,11 @@ const s = {
   actions: { gridColumn: '1 / -1', display: 'flex', gap: 10, justifyContent: 'flex-end' },
   primary: { background: 'var(--accent)', borderColor: 'var(--accent)', color: '#fff' },
   find: { width: '100%' },
-  list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 },
+  list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 0 },
+  // A row of the one list card, divided by a line -- not a box inside a box (7 Dec).
   row: {
     display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap',
-    padding: 12, background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 10
+    padding: '12px 0', borderBottom: '1px solid var(--line)'
   },
   detail: { display: 'grid', gap: 2, flex: 1, minWidth: 180 },
   right: { display: 'grid', justifyItems: 'end', gap: 2 },

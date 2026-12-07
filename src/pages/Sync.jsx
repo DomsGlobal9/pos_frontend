@@ -74,8 +74,8 @@ export default function Sync() {
   }
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={s.title}>Waiting to sync</h1>
+    <div className="screen"><BackButton />
+      <div className="screen-head"><h1>Waiting to sync</h1></div>
 
       {!storageAvailable() && (
         <p className="chip bad" style={s.notice}>

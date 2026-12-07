@@ -35,8 +35,8 @@ export default function More() {
   const { shop } = useOutletContext() ?? {}
 
   return (
-    <div style={s.page}>
-      <h1 style={s.title}>More</h1>
+    <div className="screen">
+      <div className="screen-head"><h1>More</h1></div>
 
       {/* SIGN OUT (25 Nov, owner: "there is no sign-out button"): both ways, said plainly, at the TOP of More (it sat under 13 rows). */}
       {shop?.shop && (
@@ -64,7 +64,8 @@ export default function More() {
       )}
 
 
-      <ul style={s.list} className="card-list">
+      {/* Tiles, as many to a row as fit (7 Dec): a list of thirteen rows was a long scroll on a wide screen. */}
+      <ul className="tiles more-tiles" style={s.list}>
         {ROWS.map(row => (
           <li key={row.to}>
             {/* Live rows navigate. The rest are disabled WITH A VISIBLE REASON -- which the link
@@ -101,15 +102,16 @@ const s = {
   page: { padding: '20px 20px 28px', display: 'grid', gap: 16, maxWidth: 760, alignContent: 'start' },
   title: { margin: 0, fontSize: 22 },
   icon: { flex: 'none', display: 'grid', placeItems: 'center', width: 38, height: 38, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand-deep)' },
-  list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 },
+  list: { listStyle: 'none', margin: 0, padding: 0 },
   row: {
-    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12,
-    minHeight: 56, padding: '8px 0', borderBottom: '1px solid var(--line)',
+    display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, height: '100%',
+    minHeight: 76, padding: '14px 16px', background: 'var(--panel)', border: '1px solid var(--line)',
+    borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)',
     // Not yet reachable, and it says so rather than looking tappable.
     opacity: 0.55
   },
   rowLive: { opacity: 1, textDecoration: 'none', color: 'var(--ink)' },
-  label: { fontWeight: 600 },
+  label: { fontWeight: 700, fontSize: 15 },
   muted: { color: 'var(--ink-soft)', fontSize: 12 },
   badge: {
     fontSize: 11, color: 'var(--ink-soft)', border: '1px solid var(--line)',

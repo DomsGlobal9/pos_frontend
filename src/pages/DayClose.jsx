@@ -80,13 +80,14 @@ export default function DayClose() {
   const f = data?.closed?.figures ?? data?.live
 
   return (
-    <div style={s.page}><BackButton />
-      <h1 style={s.title}>Close the day</h1>
-
-      <label style={s.label}>
-        Day
-        <DateField value={date} max={today()} onChange={e => setDate(e.target.value)} aria-label="Day" />
-      </label>
+    <div className="screen"><BackButton />
+      <div className="screen-head">
+        <h1>Close the day</h1>
+        <label style={s.label}>
+          Day
+          <DateField value={date} max={today()} onChange={e => setDate(e.target.value)} aria-label="Day" />
+        </label>
+      </div>
 
       {isLoading && <p style={s.muted}>Adding it up…</p>}
       {isError && <p style={s.bad}>{messageFor(error)}</p>}
@@ -135,6 +136,14 @@ export default function DayClose() {
             </section>
           )}
 
+          {/* The day in four numbers, before the detail (7 Dec). */}
+          <div className="stat-row">
+            <div className="stat strong"><span>Net sales</span><b>{rupees(f.bills.netPaise)}</b></div>
+            <div className="stat"><span>Bills</span><b>{f.bills.count}</b></div>
+            <div className="stat"><span>Returns ({f.returns.count})</span><b>{rupees(f.returns.totalPaise)}</b></div>
+            <div className="stat"><span>Should be in the drawers</span><b>{rupees(f.cash.positionPaise)}</b></div>
+          </div>
+
           {/* Things that need someone, before the figures. */}
           {!data.closed && (data.openShifts.length > 0 || f.paymentsToCheck > 0 || f.pendingSync > 0) && (
             <section style={s.attention}>
@@ -158,6 +167,7 @@ export default function DayClose() {
             </section>
           )}
 
+          <div className="cols even">
           <section style={s.block}>
             <h2 style={s.heading}>Sales</h2>
             <Line label={`Bills (${f.bills.count})`} value={f.bills.grossPaise} />
@@ -225,10 +235,11 @@ export default function DayClose() {
               </>
             ) : <p style={s.muted}>No shift has been counted for this day yet.</p>}
           </section>
+          </div>
 
           {!data.closed && (
             data.mayClose
-              ? <button style={s.primary} disabled={busy} onClick={() => close(false)}>{busy ? 'Closing…' : 'Close the day'}</button>
+              ? <button style={{ ...s.primary, justifySelf: 'end', minWidth: 240 }} disabled={busy} onClick={() => close(false)}>{busy ? 'Closing…' : 'Close the day'}</button>
               : <p style={s.muted}>Only a manager or the owner can close the day.</p>
           )}
         </>
@@ -246,9 +257,9 @@ const Line = ({ label, value, strong, muted }) => (
 const s = {
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start' },
   title: { margin: 0, fontSize: 22 },
-  label: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)', maxWidth: 220 },
-  heading: { margin: '0 0 4px', fontSize: 13, color: 'var(--ink-soft)', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em' },
-  block: { display: 'grid', gap: 4, padding: 16, border: '1px solid var(--line)', borderRadius: 14, background: 'var(--panel)', boxShadow: 'var(--shadow)' },
+  label: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)', width: 220, maxWidth: '100%' },
+  heading: { margin: '0 0 6px', fontSize: 16, color: 'var(--ink)', fontWeight: 700, letterSpacing: '-0.01em' },
+  block: { display: 'grid', gap: 6, alignContent: 'start', padding: '16px 18px', border: '1px solid var(--line)', borderRadius: 14, background: 'var(--panel)', boxShadow: 'var(--shadow)', fontSize: 14.5, minWidth: 0 },
   line: { display: 'flex', justifyContent: 'space-between', gap: 12 },
   strong: { fontWeight: 700, borderTop: '1px solid var(--line)', paddingTop: 6, marginTop: 2 },
   soft: { color: 'var(--ink-soft)', fontSize: 13 },
