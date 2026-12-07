@@ -7,7 +7,6 @@ import { searchItems, loadScanIndex, completeSale, parkBill, messageFor, rupees,
 import { isTouchFirst } from '../lib/useMedia.js'
 import { useBasketQuote, useCustomerWallet } from '../lib/useTillOffers.js'
 import { readyToSuggest, nothingMatches, useSuggestKeys, SUGGEST_MAX, SUGGEST_DELAY_MS } from '../lib/suggest.js'
-import { askYesNo } from '../components/Ask.jsx'
 import { basketTotals, estimatedTaxablePaise, unitPrice, saveDraft, loadDraft, clearDraft, newOnceKey } from '../lib/basket.js'
 import { addToOutbox, isNetworkFailure, outboxItems } from '../lib/outbox.js'
 import { checkIn } from '../lib/device.js'
@@ -16,10 +15,10 @@ import Receipt from '../components/Receipt.jsx'
 import VariantSheet from '../components/VariantSheet.jsx'
 import LengthSheet from '../components/LengthSheet.jsx'
 import { isMeasured, qtyText, perUnitPaise } from '../lib/units.js'
-import useEscape from '../lib/useEscape.js'
 import ShiftBar from '../components/ShiftBar.jsx'
 import TillBasket from '../components/TillBasket.jsx'
 import TillTotal from '../components/TillTotal.jsx'
+import TillMore from '../components/TillMore.jsx'
 import { Search, ScanBarcode, UserPlus, User, X, Camera } from 'lucide-react'
 import Select from '../components/Select.jsx'
 // Loaded only when the camera is opened: the barcode reader is large, and the sell screen's own
@@ -865,63 +864,13 @@ export default function Till() {
       )}
 
       {showMore && (
-        /*
-         * MORE FOR THIS BILL (redone 9 Oct, seen on a laptop): it was nine identical buttons rising from
-         * the bottom, cut off below the screen, far from the More button, saying nothing about what each
-         * did -- and Clear bill emptied an ₹81,500 bill at one touch. Now: a titled menu beside the
-         * button on a computer (a scrolling sheet on a phone), each choice with a line saying what it
-         * does, grouped, and Clear bill apart and asking first.
-         */
-        <div style={{ ...s.moreBackdrop, ...(stacked ? s.moreBackdropPhone : s.moreBackdropDesk) }} role="dialog" aria-label="More actions" onClick={() => { setShowMore(false); refocus() }}>
-          <div style={{ ...s.moreSheet, ...(stacked ? s.moreSheetPhone : s.moreSheetDesk) }} onClick={e => e.stopPropagation()}>
-            <OnEscape run={() => { setShowMore(false); refocus() }} />
-            <div style={s.moreHead}>
-              <b>More for this bill</b>
-              <button type="button" style={s.moreClose} aria-label="Close" onClick={() => { setShowMore(false); refocus() }}>×</button>
-            </div>
-            {lines.length > 0 && (
-              <>
-                <div style={s.moreGroup}>Price</div>
-                <MoreItem label={totals.discountPaise > 0 ? 'Change discount' : 'Discount'} hint="Take an amount or a percent off the whole bill."
-                  onClick={() => { setShowMore(false); askDiscount() }} />
-                {shop?.inventoryConnected && (
-                  <MoreItem label={couponCode ? `Coupon ${couponCode}` : 'Coupon code'} hint="The customer has a code from an offer."
-                    onClick={() => { setShowMore(false); askCoupon() }} />
-                )}
-                <div style={s.moreGroup}>Goes home later, or paid later</div>
-                <MoreItem label="Keep for customer" hint="Kept in the shop — tailor, fall and pico — with an advance." onClick={startKeeping} />
-                <MoreItem label="Sell on credit" hint="Goes home now, the rest is paid later (udhaar)." onClick={startCredit} />
-              </>
-            )}
-            <div style={s.moreGroup}>Show or put aside</div>
-            {lines.length > 0 && (
-              <MoreItem label="Estimate" hint="A quotation to show or send — not a bill." onClick={() => { setShowMore(false); setShowEstimate(true) }} />
-            )}
-            {lines.length > 0 && <MoreItem label="Park this bill" hint="Put it aside and bill the next customer." onClick={parkCurrent} />}
-            <MoreItem label="Parked bills" hint="Bring back a bill that was put aside." onClick={() => { setShowMore(false); setShowHeld(true) }} />
-            {/* Only where the shop sells them (19 Oct): Inventory's switch, or not said yet (an older Inventory). */}
-            {shop?.inventoryConnected && shop?.shop?.giftVouchers?.enabled !== false && (
-              <>
-                <div style={s.moreGroup}>Gift vouchers</div>
-                <MoreItem label="Sell a gift voucher" hint="A code for an amount, spent later at any till of the shop." onClick={() => { setShowMore(false); setSellingVoucher(true) }} />
-              </>
-            )}
-            {lines.length > 0 && (
-              <div style={s.moreDanger}>
-                <MoreItem danger label="Clear bill" hint="Take everything off. Nothing is sold."
-                  onClick={async () => {
-                    setShowMore(false)
-                    if (await askYesNo('Clear this bill?', { note: `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}, ${rupees(totals.totalPaise)}, come off. Nothing was sold.`, confirmLabel: 'Clear bill', danger: true })) startAgain()
-                    else refocus()
-                  }} />
-              </div>
-            )}
-            {/* The keys, where someone looking for a quicker way will look. Not on a phone. */}
-            {!stacked && (
-              <p style={s.keysHint}>Keys: F2 pay · F3 search · F4 customer · F8 discount · F9 park</p>
-            )}
-          </div>
-        </div>
+        <TillMore s={s} stacked={stacked} lines={lines} totals={totals} shop={shop} couponCode={couponCode}
+          close={() => setShowMore(false)}
+          act={{
+            refocus, discount: askDiscount, coupon: askCoupon, keep: startKeeping, credit: startCredit,
+            estimate: () => setShowEstimate(true), park: parkCurrent, held: () => setShowHeld(true),
+            voucher: () => setSellingVoucher(true), clear: startAgain
+          }} />
       )}
 
       {sellingVoucher && (
@@ -1182,13 +1131,4 @@ const so = {
 }
 
 /** One choice in More: what it is, and a line saying what it does. The name alone is what a screen reader reads. */
-function OnEscape({ run }) { useEscape(run); return null }
 
-function MoreItem({ label, hint, onClick, danger = false }) {
-  return (
-    <button type="button" onClick={onClick} aria-label={label} title={hint} style={{ ...s.moreItem, ...(danger ? s.moreItemDanger : {}) }}>
-      <span style={s.moreItemLabel}>{label}</span>
-      <span style={s.moreItemHint} aria-hidden="true">{hint}</span>
-    </button>
-  )
-}

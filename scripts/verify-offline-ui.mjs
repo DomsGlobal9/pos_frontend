@@ -65,7 +65,14 @@ const today = new Date();
 const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
 
 // A shift on the counter, so the close sheet can be checked. Opened here only if none is.
-const shiftBefore = await call(API, 'GET', `/shifts/counter/${counterId}`);
+let shiftBefore = await call(API, 'GET', `/shifts/counter/${counterId}`);
+// A shift someone else opened (other tests open one as the manager) has no Close for the cashier: the owner closes
+// it, counted as expected, and this test opens its own as the cashier it closes it as (7 Dec).
+if (shiftBefore.open && shiftBefore.open.openedById !== 'dev-cashier') {
+  const asOwner = await call('owner', 'GET', `/shifts/counter/${counterId}`);
+  await call('owner', 'POST', `/shifts/${asOwner.open.id}/close`, { countedCashPaise: asOwner.open.figures.expectedPaise, note: 'Closed by the offline UI test, to open its own as the cashier' });
+  shiftBefore = await call(API, 'GET', `/shifts/counter/${counterId}`);
+}
 const openedShift = shiftBefore.open ? null : (await call(API, 'POST', '/shifts', { counterId, openingCashPaise: 100000 })).open?.id ?? (await call(API, 'GET', `/shifts/counter/${counterId}`)).open.id;
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });

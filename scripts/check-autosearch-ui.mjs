@@ -47,7 +47,7 @@ try {
   // 3. a name shows matches, adds nothing
   await box().pressSequentially('cotton', { delay: 60 });
   await page.waitForTimeout(1200);
-  ok('a name shows its matches as you type, and adds nothing', (await page.getByRole('list', { name: 'Matches' }).count()) === 1 && (await qtyOf('COT-010')) === 1);
+  ok('a name shows its matches as you type, and adds nothing', (await page.getByRole('listbox', { name: 'Matches' }).count()) === 1 && (await qtyOf('COT-010')) === 1);
   await box().fill(''); await page.waitForTimeout(300);
   ok('emptying the box clears the matches', (await page.getByRole('list', { name: 'Matches' }).count()) === 0);
 
