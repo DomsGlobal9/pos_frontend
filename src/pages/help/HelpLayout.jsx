@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-router-dom';
 import { Search, Menu, X, ChevronDown, Home, ArrowRight, Languages, Check } from 'lucide-react';
 import { tillToken } from '../../lib/session.js';
