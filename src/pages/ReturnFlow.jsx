@@ -7,12 +7,16 @@ import toast from 'react-hot-toast'
 import {
   loadReturnInfo, quoteReturn, recordReturn, recordExchange, searchItems, rupees, messageFor, loadWallet, quoteBasket
 } from '../lib/api.js'
-import { basketTotals, newOnceKey, offerOn } from '../lib/basket.js'
+import { newOnceKey } from '../lib/basket.js'
+import { returnMoney } from '../lib/returnMoney.js'
+import RefundChoice from '../components/RefundChoice.jsx'
+import ComingBack from '../components/ComingBack.jsx'
+import TakingInstead from '../components/TakingInstead.jsx'
 import ApprovalSheet from '../components/ApprovalSheet.jsx'
 import CustomerSheet from '../components/CustomerSheet.jsx'
 import VariantSheet from '../components/VariantSheet.jsx'
 import LengthSheet from '../components/LengthSheet.jsx'
-import { isMeasured, qtyText, stepOf, perUnitPaise } from '../lib/units.js'
+import { isMeasured, qtyText, stepOf } from '../lib/units.js'
 import PaymentPanel from '../components/PaymentPanel.jsx'
 
 /**
@@ -72,7 +76,6 @@ function ExchangePayment({ shop, owner, difference, onCancel, onConfirm }) {
 }
 
 const REASONS = ['Wrong size', 'Damaged', 'Colour not as expected', 'Changed mind']
-const MONEY = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', STORE_CREDIT: 'Store credit', VOUCHER: 'Back onto the gift voucher' }
 
 export default function ReturnFlow({ mode = 'RETURN' }) {
   const exchange = mode === 'EXCHANGE'
@@ -191,51 +194,9 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
     )
   }
 
-  // A bill paid partly in points: the points share goes back AS POINTS (Inventory does that), so only
-  // the money share is refunded here (contract §10.5). On any other bill the two are the same.
-  const credit = selection.length > 0 && quote ? (quote.moneyBackPaise ?? quote.totalPaise) : 0
-  const pointsBack = selection.length > 0 && quote ? (quote.pointsBack ?? 0) : 0
-  const newTotal = basketTotals(newLines, 0, newQuote?.byCode).totalPaise
-  // Positive: the customer pays. Negative: the shop gives back. Only meaningful in an exchange.
-  const difference = exchange ? newTotal - credit : -credit
-  const giveBack = Math.max(0, -difference)
-  const owner = info.customer ?? customer
-
-  // --- what would stop the button, said before it is pressed -----------------------------------
-  // What of this goes back onto the gift voucher(s) that paid the bill, whatever way is chosen (19 Oct).
-  const ontoVoucher = Math.min(Math.max(0, giveBack), info.voucherRefundablePaise ?? 0)
-  // What was paid with store credit goes back as store credit by itself (3 Dec), in Inventory's proportion --
-  // the server works it out (quote.creditBackPaise) and does the same when the return is saved.
-  // On an exchange the share is worked on what is LEFT after the new goods, as Inventory does (3 Dec).
-  const shareOf = (x) => {
-    const b = quote?.creditBasis
-    if (!b || b.creditPaise <= 0 || b.wholePaise <= 0 || x <= 0) return 0
-    const upTo = (v) => Math.floor((b.creditPaise * Math.max(0, Math.min(b.wholePaise, v))) / b.wholePaise)
-    return Math.min(x, Math.max(0, upTo(b.beforePaise + x) - upTo(b.beforePaise)))
-  }
-  // An exchange of a voucher-paid bill goes the same way (Inventory records an exchange's split as sent, 3 Dec).
-  const ontoCredit = method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && owner
-    ? Math.min(Math.max(0, giveBack - ontoVoucher), exchange ? shareOf(giveBack) : (quote?.creditBackPaise ?? 0)) : 0
-  const problem = (() => {
-    if (selection.length === 0) return 'Choose what is coming back.'
-    if (reason.trim().length < 3) return 'Say why it is coming back.'
-    if (exchange && newLines.length === 0) return 'Choose what they are taking instead.'
-    if (giveBack > 0) {
-      if (!method) return exchange ? `Choose how to give back ${rupees(giveBack)}.` : 'Choose how the money goes back.'
-      if ((method === 'UPI' || method === 'CARD') && !reference.trim()) return `Add the ${MONEY[method]} refund reference.`
-      if (method === 'STORE_CREDIT' && !owner) return 'Add the customer, so the credit has somewhere to go.'
-      // Voucher money goes back onto the voucher first, by itself (19 Oct); the chosen way covers the rest.
-      if (method === 'VOUCHER' && giveBack > ontoVoucher) {
-        return `${rupees(ontoVoucher)} goes back onto the gift voucher by itself. Choose how the other ${rupees(giveBack - ontoVoucher)} goes back.`
-      }
-      if (method !== 'STORE_CREDIT' && method !== 'VOUCHER' && giveBack - ontoVoucher - ontoCredit > info.moneyRefundablePaise) {
-        return info.moneyRefundablePaise === 0
-          ? 'Nothing on this bill was paid in money. Give it as store credit.'
-          : `Only ${rupees(info.moneyRefundablePaise)} of this bill was paid in money. Give it as store credit.`
-      }
-    }
-    return null
-  })()
+  const { credit, pointsBack, newTotal, difference, giveBack, owner, ontoVoucher, ontoCredit, problem } = returnMoney({
+    exchange, selection, quote, newLines, newQuote, info, customer, method, reference, reason
+  })
 
   function setQty(saleLineId, qty, max) {
     setPick(current => ({ ...current, [saleLineId]: Math.max(0, Math.min(max, qty)) }))
@@ -374,47 +335,9 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
     qty <= 0 ? current.filter(l => l.id !== itemId) : current.map(l => (l.id === itemId ? { ...l, qty } : l)))
 
   const refundChoice = giveBack > 0 && (
-    <section style={s.section}>
-      <h2 style={s.heading}>{exchange ? `Give back ${rupees(giveBack)} as` : 'Money goes back as'}</h2>
-      {pointsBack > 0 && (
-        <p style={s.muted}>
-          Paid partly in points: {pointsBack} points ({rupees(quote.pointsBackPaise)}) go back to the customer as points.
-          Only {rupees(giveBack)} is refunded here.
-        </p>
-      )}
-      <div style={s.choices} role="group" aria-label="Refund method">
-        {info.refundMethods.map(m => (
-          <button key={m} type="button" aria-pressed={method === m}
-            style={{ ...s.choice, ...(method === m ? s.choiceOn : null) }}
-            onClick={() => { setMethod(m); setReference('') }}>
-            {MONEY[m]}
-          </button>
-        ))}
-      </div>
-      {(method === 'UPI' || method === 'CARD') && (
-        <input value={reference} onChange={e => setReference(e.target.value)}
-          placeholder={`${MONEY[method]} refund reference`} aria-label="Refund reference" />
-      )}
-      {method === 'STORE_CREDIT' && (
-        owner
-          ? <p style={s.muted}>Goes to {owner.name || owner.phoneMasked || owner.phoneDisplay}{owner.storeCreditPaise != null ? `, who has ${rupees(owner.storeCreditPaise)} now` : ''}.</p>
-          : <button type="button" onClick={() => setAskCustomer(true)}>+ Add customer for the credit</button>
-      )}
-      {ontoVoucher > 0 && (
-        <p style={s.muted} role="status">
-          {rupees(ontoVoucher)} goes back onto the gift voucher that paid this bill (even if it has expired since), never as cash.
-          {giveBack > ontoVoucher && method && method !== 'VOUCHER' ? ` The other ${rupees(giveBack - ontoVoucher)}: ${MONEY[method].toLowerCase()}.` : ''}
-        </p>
-      )}
-      {ontoCredit > 0 ? (
-        <p style={s.muted} role="status">
-          {rupees(ontoCredit)} goes back as store credit by itself, because it was paid with credit.
-          {giveBack - ontoVoucher - ontoCredit > 0 ? ` The other ${rupees(giveBack - ontoVoucher - ontoCredit)}: ${MONEY[method].toLowerCase()}.` : ''}
-        </p>
-      ) : method && method !== 'STORE_CREDIT' && method !== 'VOUCHER' && info.moneyRefundablePaise < info.totalPaise && (
-        <p style={s.muted}>Up to {rupees(info.moneyRefundablePaise)} of this bill can go back as money.</p>
-      )}
-    </section>
+    <RefundChoice s={s} exchange={exchange} giveBack={giveBack} pointsBack={pointsBack} quote={quote} info={info}
+      method={method} setMethod={setMethod} reference={reference} setReference={setReference} owner={owner}
+      ontoVoucher={ontoVoucher} ontoCredit={ontoCredit} askCustomer={() => setAskCustomer(true)} />
   )
 
   return (
@@ -444,40 +367,7 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
           <input ref={scanBox} placeholder="Scan or type the code of the piece coming back" aria-label="Scan the piece coming back" />
           <button type="submit">Add</button>
         </form>
-        <ul style={s.list} className="card-list">
-          {info.lines.map(line => {
-            const qty = pick[line.saleLineId] ?? 0
-            const none = line.remainingQty === 0
-            // Cut cloth the owner does not take back (Inventory's tick on the product, 16 Nov).
-            const kept = line.unit?.returnable === false
-            return (
-              <li key={line.saleLineId} style={s.line}>
-                <div style={s.lineText}>
-                  <div style={none ? s.gone : undefined}>{line.description}</div>
-                  <div style={s.muted}>
-                    {none
-                      ? 'Already returned'
-                      : line.returnedQty > 0
-                        ? `${qtyText(line.remainingQty, line.unit)} of ${qtyText(line.qty, line.unit)} can still come back`
-                        : `${qtyText(line.qty, line.unit)} bought`}
-                  </div>
-                </div>
-                {!none && kept && (
-                  <span style={s.muted}>Cut cloth: not returnable. The owner can allow it on the product in {shop?.boutiqueRun ? 'the Boutique app' : 'Inventory'}.</span>
-                )}
-                {!none && !kept && (
-                  <div style={s.stepper}>
-                    <button type="button" aria-label={`One fewer ${line.description}`}
-                      onClick={() => setQty(line.saleLineId, qty - stepOf(line.unit), line.remainingQty)} disabled={qty === 0}>−</button>
-                    <b style={s.qty} aria-label="Quantity coming back">{qtyText(qty, line.unit)}</b>
-                    <button type="button" aria-label={`One more ${line.description}`}
-                      onClick={() => setQty(line.saleLineId, qty + stepOf(line.unit), line.remainingQty)} disabled={qty >= line.remainingQty}>+</button>
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
+        <ComingBack s={s} lines={info.lines} pick={pick} setQty={setQty} boutiqueRun={!!shop?.boutiqueRun} />
         {selection.length > 0 && (
           <div style={s.total}>
             <span>Worth</span>
@@ -501,50 +391,8 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
       </section>
 
       {exchange && (
-        <section style={s.section}>
-          <h2 style={s.heading}>Taking instead</h2>
-          <form onSubmit={find} style={s.searchRow}>
-            <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Type or scan: the list fills as you type" aria-label="Find the replacement" autoComplete="off" />
-          </form>
-          {results.length > 0 && (
-            <ul style={s.list} className="card-list">
-              {results.map(item => (
-                <li key={item.id}>
-                  <button type="button" style={s.result} onClick={() => choose(item)}>
-                    <span>
-                      {item.name}
-                      <span style={s.muted}>
-                        {' '}{item.priceFromPaise ? `${item.variantCount} colours and sizes` : [item.colour, item.size].filter(Boolean).join(' · ')}
-                      </span>
-                    </span>
-                    <b>{item.priceFromPaise ? `from ${rupees(item.priceFromPaise)}` : rupees(item.pricePaise)}</b>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <ul style={s.list} className="card-list">
-            {newLines.map(l => (
-              <li key={l.id} style={s.line}>
-                <div style={s.lineText}>
-                  <div>{[l.name, l.colour, l.size].filter(Boolean).join(', ')}</div>
-                  <div style={s.muted}>
-                    {isMeasured(l.unit) ? `${rupees(perUnitPaise(l.pricePaise, l.unit))} / ${l.unit.short}` : `${rupees(l.pricePaise)} each`}
-                    {offerOn(l, newQuote?.byCode) > 0 && <span style={{ color: 'var(--good)', marginLeft: 8 }}>offer −{rupees(offerOn(l, newQuote?.byCode))}</span>}
-                  </div>
-                </div>
-                <div style={s.stepper}>
-                  <button type="button" aria-label={`One fewer ${l.name}`} onClick={() => changeNew(l.id, l.qty - stepOf(l.unit))}>−</button>
-                  <b style={s.qty}>{qtyText(l.qty, l.unit)}</b>
-                  <button type="button" aria-label={`One more ${l.name}`} onClick={() => changeNew(l.id, l.qty + stepOf(l.unit))}>+</button>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {newLines.length > 0 && (
-            <div style={s.total}><span>New items</span><b>{rupees(newTotal)}</b></div>
-          )}
-        </section>
+        <TakingInstead s={s} query={query} setQuery={setQuery} find={find} results={results} choose={choose}
+          newLines={newLines} newQuote={newQuote} changeNew={changeNew} newTotal={newTotal} />
       )}
 
       {refundChoice}

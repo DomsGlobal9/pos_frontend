@@ -3,6 +3,7 @@
 import js from '@eslint/js'
 import globals from 'globals'
 import reactHooks from 'eslint-plugin-react-hooks'
+import react from 'eslint-plugin-react'
 
 export default [
   { ignores: ['dist/**', 'dev-dist/**', 'node_modules/**', 'scripts/**', 'public/**'] },
@@ -15,11 +16,14 @@ export default [
       parserOptions: { ecmaFeatures: { jsx: true } },
       globals: { ...globals.browser, __APP_VERSION__: 'readonly' }
     },
-    plugins: { 'react-hooks': reactHooks },
+    plugins: { 'react-hooks': reactHooks, react },
+    settings: { react: { version: 'detect' } },
     rules: {
       ...reactHooks.configs.recommended.rules,
-      // JSX use counts as use (no React plugin needed for that one rule).
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]', argsIgnorePattern: '^(_|[A-Z])', caughtErrors: 'none' }],
+      // JSX use counts as use (the React plugin's rule), so an unused component import is caught too.
+      'react/jsx-uses-vars': 'error',
+      'react/jsx-uses-react': 'off',
+      'no-unused-vars': ['error', { varsIgnorePattern: '^_', argsIgnorePattern: '^_', caughtErrors: 'none' }],
       eqeqeq: ['error', 'always', { null: 'ignore' }],
       'no-empty': ['error', { allowEmptyCatch: true }],
       complexity: ['warn', 20],

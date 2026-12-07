@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 import { useOutletContext, useLocation, useNavigate, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
-import { searchItems, loadScanIndex, completeSale, parkBill, messageFor, rupees, loadTillStaff } from '../lib/api.js'
+import { completeSale, parkBill, messageFor, rupees, loadTillStaff } from '../lib/api.js'
 import { isTouchFirst } from '../lib/useMedia.js'
 import { useBasketQuote, useCustomerWallet } from '../lib/useTillOffers.js'
-import { readyToSuggest, nothingMatches, useSuggestKeys, SUGGEST_MAX, SUGGEST_DELAY_MS } from '../lib/suggest.js'
+import { useItemSearch } from '../lib/useItemSearch.js'
+import { nothingMatches, useSuggestKeys, SUGGEST_MAX } from '../lib/suggest.js'
 import { basketTotals, estimatedTaxablePaise, unitPrice, saveDraft, loadDraft, clearDraft, newOnceKey } from '../lib/basket.js'
 import { addToOutbox, isNetworkFailure, outboxItems } from '../lib/outbox.js'
 import { checkIn } from '../lib/device.js'
@@ -19,8 +20,8 @@ import ShiftBar from '../components/ShiftBar.jsx'
 import TillBasket from '../components/TillBasket.jsx'
 import TillTotal from '../components/TillTotal.jsx'
 import TillMore from '../components/TillMore.jsx'
-import { Search, ScanBarcode, UserPlus, User, X, Camera } from 'lucide-react'
-import Select from '../components/Select.jsx'
+import TillWho from '../components/TillWho.jsx'
+import { Search, ScanBarcode, Camera } from 'lucide-react'
 // Loaded only when the camera is opened: the barcode reader is large, and the sell screen's own
 // load is on the path of every sale.
 const CameraScan = lazy(() => import('../components/CameraScan.jsx'))
@@ -58,11 +59,6 @@ export default function Till() {
   const queryClient = useQueryClient()
   const [lines, setLines] = useState(draft.lines)
   const [onceKey, setOnceKey] = useState(draft.onceKey)
-  const [query, setQuery] = useState('')
-  const [results, setResults] = useState([])
-  // What the last pause's search found nothing for, so the box can say so under itself (7 Dec).
-  const [noMatch, setNoMatch] = useState(null)
-  const [busy, setBusy] = useState(false)
   const [paying, setPaying] = useState(false)
   const [receipt, setReceipt] = useState(null)
   // A sale kept on this till because the line was down when Complete was pressed. POS-OFF-002.
@@ -201,8 +197,6 @@ export default function Till() {
       return
     }
     const add = qty ?? 1
-    // A new "typing episode" starts with every add: a lookup started before it is about old text.
-    episode.current++
     setLines(current => {
       const at = current.findIndex(l => l.id === item.id)
       if (at >= 0) {
@@ -216,13 +210,8 @@ export default function Till() {
         unit: item.unit ?? null
       }]
     })
-    /*
-     * Clear the box only if it still holds the code that was looked up. On a slow line a scanner can
-     * already be typing the NEXT code when this lookup comes back; clearing then wiped its first
-     * digits, and the rest became a code nobody has -- a lost scan at a busy counter (QA-SELL-01).
-     */
-    setQuery(current => (searched === undefined || current.trim() === searched ? '' : current))
-    setResults([])
+    // The box is cleared if it still holds what was looked up (see useItemSearch's afterAdd).
+    search.afterAdd(searched)
     refocus()
   }
 
@@ -230,116 +219,13 @@ export default function Till() {
   const [scanning, setScanning] = useState(false)
   const canCamera = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
-  /*
-   * SEARCH AS YOU TYPE, AND ADD BY ITSELF (7 Oct, asked for at the counter: "typing a code did nothing
-   * until Enter"). A pause of a third of a second after typing looks the text up: names show their
-   * matches straight away, and a code that is exactly one item goes into the basket on its own.
-   *
-   * Not when that code is also the start of longer ones -- "COT-01" while "COT-010" exists -- because
-   * the cashier may only have paused halfway through the longer code. Those show as a result, and Enter
-   * or a tap adds them. A scanner never waits for the pause: it ends with Enter, which runs at once.
-   *
-   * Never twice: if Enter is pressed while the pause's own lookup is still out, Enter waits for that
-   * one rather than asking again, and does nothing more if it already added the item. Two scans of the
-   * same code still add two -- each Enter is its own lookup.
-   */
-  const episode = useRef(0)
-  const pending = useRef(null)
-
-  /*
-   * THE SCAN LIST (25 Nov, owner: "within milliseconds, like DMart's scanner"). Every item's code and barcode,
-   * loaded once when the till opens and again the moment items change (the live 'items' message invalidates
-   * ['items', ...]). A scan that matches exactly one item goes into the bill straight from here -- no round trip,
-   * so a scanner can fire codes back to back and none waits for, or joins, another's lookup. Anything else (a
-   * name, half a code, a code two items share) still asks the server.
-   */
-  const { data: scanList } = useQuery({ queryKey: ['items', 'scan-index'], queryFn: loadScanIndex, staleTime: 5 * 60_000, retry: 1 })
-  const scanMap = useMemo(() => {
-    const m = new Map()
-    const put = (k, it) => { if (!k) return; const key = String(k).trim().toLowerCase(); m.set(key, [...(m.get(key) ?? []), it]) }
-    for (const it of scanList?.items ?? []) { put(it.barcode, it); if ((it.code ?? '').toLowerCase() !== (it.barcode ?? '').toLowerCase()) put(it.code, it) }
-    return m
-  }, [scanList])
-  const queryNow = useRef('')
-  queryNow.current = query
-  useEffect(() => {
-    const q = query.trim()
-    setNoMatch(null)
-    // The shared rule (lib/suggest.js): 2 letters, or 4 digits for a number.
-    if (!readyToSuggest(q)) { if (!q) setResults([]); return }
-    if (paying || receipt || keeping) return
-    const ep = episode.current
-    const timer = setTimeout(async () => {
-      const entry = { q, episode: ep, added: false, promise: searchItems(q) }
-      pending.current = entry
-      try {
-        const found = await entry.promise
-        if (episode.current !== ep || queryNow.current.trim() !== q) return
-        if (found.exact && found.items.length === 1 && !found.prefixOfOthers) {
-          entry.added = true
-          addItem(found.items[0], q)
-        } else {
-          setResults(found.items)
-          setNoMatch(found.items.length === 0 ? q : null)
-        }
-      } catch { /* still typing; Enter says what went wrong */ } finally {
-        if (pending.current === entry) pending.current = null
-      }
-    }, SUGGEST_DELAY_MS)
-    return () => clearTimeout(timer)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, paying, receipt, keeping])
+  // The item box: typing, matches, scans (lib/useItemSearch.js).
+  const search = useItemSearch({ onFound: addItem, onMiss: refocusSelected, paused: !!(paying || receipt || keeping) })
+  const { query, setQuery, results, setResults, noMatch, busy, find } = search
 
   // At most 8 under the box; arrow keys move through them, Enter picks, Escape closes (lib/suggest.js).
   const shown = results.slice(0, SUGGEST_MAX)
   const suggestKeys = useSuggestKeys(shown.length, i => chooseItem(shown[i]), () => setResults([]))
-
-  /*
-   * Answers what happened, for the camera (25 Nov: it keeps scanning while items go straight in):
-   * 'added' (with the item), 'measuring' or 'choose' (a choice is needed on screen), 'none' or 'error'.
-   */
-  async function find(event, typed, { quiet = false } = {}) {
-    event?.preventDefault?.()
-    const q = (typed ?? query).trim()
-    if (!q) return { status: 'none' }
-    // A scan of a known code: straight in, from the till's own list (milliseconds, no lookup to wait on or join).
-    const local = scanMap.get(q.toLowerCase())
-    if (local?.length === 1) {
-      const item = local[0]
-      addItem(item, q)
-      return { status: isMeasured(item.unit) ? 'measuring' : 'added', item }
-    }
-    // The pause's lookup for this same text is already out: wait for it, and stop if it added the item.
-    const joined = pending.current && pending.current.q === q && pending.current.episode === episode.current ? pending.current : null
-    setBusy(true)
-    try {
-      const found = joined ? await joined.promise : await searchItems(q)
-      if (joined?.added) return { status: 'added', item: found?.items?.[0] }
-      if (found.exact && found.items.length === 1) {
-        // Straight into the basket. Asking the cashier to click the only result is a click a sale,
-        // all day.
-        const item = found.items[0]
-        addItem(item, q)
-        return { status: isMeasured(item.unit) ? 'measuring' : 'added', item }
-      } else if (found.items.length === 0) {
-        // The box keeps what was typed: a scan that read badly is usually retyped, not re-scanned.
-        if (!quiet) toast.error(`Nothing found for "${q}"`)
-        setResults([])
-        refocusSelected()
-        return { status: 'none' }
-      } else {
-        setResults(found.items)
-        return { status: 'choose' }
-      }
-    } catch (error) {
-      // Same as nothing-found: the typed code stays, so the next scan must replace it, not append.
-      if (!quiet) toast.error(messageFor(error))
-      refocusSelected()
-      return { status: 'error', message: messageFor(error) }
-    } finally {
-      setBusy(false)
-    }
-  }
 
   /**
    * Sell one line at a different price. POS-SELL-017.
@@ -766,67 +652,9 @@ export default function Till() {
           {/* On a phone (17 Nov) the panel is a grid: who on top, the total beside the buttons below.
               'contents' lets this wrapper's parts take their own places in that grid. */}
           <div style={stacked ? { display: 'contents' } : undefined}>
-            <div style={stacked ? s.whoRow : undefined} className={stacked ? 'till-who' : undefined}>
-            {/* Above the total, because it is the thing a cashier checks last before taking
-                money -- and because leaving it blank has to stay effortless. */}
-            <div style={stacked ? { ...s.customer, marginBottom: 0 } : s.customer}>
-              {customer ? (<>
-                <span style={s.customerChip}>
-                  <User size={16} aria-hidden="true" />
-                  <span style={s.customerName}>{customer.name || customer.phoneDisplay}</span>
-                  {/* Their groups in Inventory -- VIP, Wholesale -- so the cashier knows who is at the counter (16 Oct). */}
-                  {groups.slice(0, 3).map(g => <span key={g} className="chip good" style={s.groupBadge}>{g}</span>)}
-                  <button style={s.customerClear} onClick={() => setCustomer(null)} aria-label="Remove customer"><X size={15} /></button>
-                </span>
-              {/* Who is at the counter (15 Oct): what they owe first, because it changes what the
-                  cashier does next; otherwise how good a customer they are. */}
-              {customer.owedPaise > 0
-                ? (
-                  <div style={{ ...s.customerFacts, color: 'var(--bad)' }} role="status">
-                    Owes {rupees(customer.owedPaise)}
-                    {customer.creditLimitPaise != null && ` · ${rupees(Math.max(0, customer.creditLimitPaise - customer.owedPaise))} credit left`}
-                  </div>
-                )
-                : customer.visitCount > 0 && (
-                  <div style={s.customerFacts}>
-                    {customer.visitCount} {customer.visitCount === 1 ? 'visit' : 'visits'} · {rupees(customer.lifetimeSpentPaise)} spent
-                    {customer.creditLimitPaise != null && ` · ${rupees(customer.creditLimitPaise)} credit allowed`}
-                  </div>
-                )}
-              </>) : (
-                <button style={s.customerAdd} onClick={() => setAskingCustomer(true)}>
-                  <UserPlus size={16} aria-hidden="true" /> Add customer
-                </button>
-              )}
-            </div>
-            {tillStaff?.staff?.length > 0 && (
-              <label style={stacked ? { ...s.servedBy, margin: 0 } : s.servedBy}>
-                {/* On a phone the words go (the drop-down keeps its name for screen readers), so it fits beside Add customer. */}
-                {!stacked && 'Served by'}
-                <Select
-                  value={salesperson?.id ?? ''}
-                  onChange={e => {
-                    const p = tillStaff.staff.find(x => x.id === e.target.value)
-                    setSalesperson(p ? { id: p.id, name: p.name } : null)
-                  }}
-                  aria-label="Served by"
-                  // Never narrower than its words (seen 9 Oct: "Nobody choser" on a phone); it drops below instead.
-                  style={stacked ? { flex: '0 1 auto', minHeight: 40, maxWidth: 190 } : { flex: '1 0 auto' }}
-                >
-                  <option value="">{stacked ? 'Who served?' : 'Nobody chosen'}</option>
-                  {tillStaff.staff.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </Select>
-              </label>
-            )}
-            </div>
-            {needsBuyer && (
-              <div style={stacked ? { ...s.muted, gridColumn: '1 / -1' } : s.muted} role="note">
-                Rs 50,000 or more: GST rules ask for the customer's name and address on this bill.{' '}
-                <button type="button" className="btn-quiet" style={{ marginLeft: 4 }} onClick={() => setAskingCustomer(true)}>
-                  {customer ? 'Add them' : 'Add customer'}
-                </button>
-              </div>
-            )}
+            <TillWho s={s} stacked={stacked} customer={customer} setCustomer={setCustomer} groups={groups}
+              askCustomer={() => setAskingCustomer(true)} tillStaff={tillStaff} salesperson={salesperson}
+              setSalesperson={setSalesperson} needsBuyer={needsBuyer} />
             <TillTotal totals={totals} quote={quote} lines={lines} stacked={stacked} s={s} />
           </div>
 

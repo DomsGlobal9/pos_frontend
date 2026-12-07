@@ -174,14 +174,6 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
       'Thank you for shopping with us.'
     ].filter(l => l !== null).join('\n'))
   })()
-  /*
-   * Summed from what was CHARGED, never worked out again here.
-   *
-   * The split is stored on each line for exactly this reason: the odd paisa of an odd tax has to
-   * go to one side, and a receipt recomputing it would make a reprint disagree with the original
-   * the day that rule changes. A GST invoice has to say the same thing in five years.
-   */
-  const igst = sale.lines.reduce((sum, l) => sum + (l.igstPaise ?? 0), 0)
 
   return (
     <div style={s.page} className="print-page">
@@ -246,206 +238,263 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
             DUPLICATE &middot; COPY {shownCopy}
           </div>
         )}
-        <div style={s.centre}>
-          {shop.logoUrl && <img src={shop.logoUrl} alt="" style={{ display: 'block', maxWidth: 160, maxHeight: 64, margin: '0 auto 6px' }} />}
-          <b style={{ fontSize: 14 }}>{shop.shopName ?? 'Shop'}</b>
-          {shop.address && <div style={{ whiteSpace: 'pre-line' }}>{shop.address}</div>}
-          {shop.phone && <div>Ph {shop.phone}</div>}
-          {/* A plain receipt is from a shop with no GST registration: there is no GSTIN to print. */}
-          {shop.gstin && kindOf(sale) !== 'RECEIPT' && <div>GSTIN {shop.gstin}</div>}
-        </div>
+        <SheetHead sale={sale} shop={shop} />
 
         <Rule />
 
-        <div style={{ ...s.centre, fontWeight: 700, letterSpacing: '0.04em' }}>{HEADING[kindOf(sale)]}</div>
-        <div style={s.line}><span>Bill</span><b>{sale.invoiceNo}</b></div>
+        <SheetLines sale={sale} />
+
+        <Rule />
+
+        <SheetTotals sale={sale} />
+
+        <SheetStanding sale={sale} />
+
+        <SheetFoot sale={sale} shop={shop} qr={qr} />
+      </div>
+    </div>
+  )
+}
+
+/*
+ * THE PAPER RECEIPT'S SECTIONS, top to bottom (lifted out of Receipt, engineering audit 7 Dec 2026; markup
+ * unchanged). Each draws one part of the 80 mm sheet.
+ */
+/** The shop, what this document is, the bill number and date, and who it is for. */
+function SheetHead({ sale, shop }) {
+  return (
+    <>
+    <div style={s.centre}>
+      {shop.logoUrl && <img src={shop.logoUrl} alt="" style={{ display: 'block', maxWidth: 160, maxHeight: 64, margin: '0 auto 6px' }} />}
+      <b style={{ fontSize: 14 }}>{shop.shopName ?? 'Shop'}</b>
+      {shop.address && <div style={{ whiteSpace: 'pre-line' }}>{shop.address}</div>}
+      {shop.phone && <div>Ph {shop.phone}</div>}
+      {/* A plain receipt is from a shop with no GST registration: there is no GSTIN to print. */}
+      {shop.gstin && kindOf(sale) !== 'RECEIPT' && <div>GSTIN {shop.gstin}</div>}
+    </div>
+
+    <Rule />
+
+    <div style={{ ...s.centre, fontWeight: 700, letterSpacing: '0.04em' }}>{HEADING[kindOf(sale)]}</div>
+    <div style={s.line}><span>Bill</span><b>{sale.invoiceNo}</b></div>
+    <div style={s.line}>
+      <span>Date</span><span>{new Date(sale.createdAt).toLocaleString('en-IN')}</span>
+    </div>
+    {sale.cashier?.name && <div style={s.line}><span>Cashier</span><span>{sale.cashier.name}</span></div>}
+    {sale.salespersonName && <div style={s.line}><span>Served by</span><span>{sale.salespersonName}</span></div>}
+    {sale.customer && (
+      <div style={s.line}>
+        <span>Customer</span>
+        {/* Masked: the receipt goes home with the customer and is often left on the counter. */}
+        <span>{sale.customer.name ?? ''} {sale.customer.phoneMasked ?? ''}</span>
+      </div>
+    )}
+    {/* A tax invoice to a GST-registered business: the buyer as issued (Rule 46). */}
+    {(sale.buyerGstin || sale.buyerName || sale.buyerAddress) && (
+      <>
+        <Rule />
+        <div><b>Bill to</b></div>
+        {sale.buyerName && <div>{sale.buyerName}</div>}
+        {sale.buyerAddress && <div style={{ whiteSpace: 'pre-line' }}>{sale.buyerAddress}</div>}
+        {sale.buyerGstin
+          ? <div>GSTIN {sale.buyerGstin}</div>
+          : stateOf(shop.gstin) && !(sale.lines ?? []).some(l => (l.igstPaise ?? 0) > 0) && <div>State {stateOf(shop.gstin)}</div>}
+      </>
+    )}
+    </>
+  )
+}
+
+/** Each item: what it is, how many at what price, its HSN/SAC, GST rate and any money off. */
+function SheetLines({ sale }) {
+  return (
+    <>
+    {sale.lines.map(line => (
+      <div key={line.id} style={{ marginBottom: 4 }}>
+        <div>{line.description}</div>
         <div style={s.line}>
-          <span>Date</span><span>{new Date(sale.createdAt).toLocaleString('en-IN')}</span>
-        </div>
-        {sale.cashier?.name && <div style={s.line}><span>Cashier</span><span>{sale.cashier.name}</span></div>}
-        {sale.salespersonName && <div style={s.line}><span>Served by</span><span>{sale.salespersonName}</span></div>}
-        {sale.customer && (
-          <div style={s.line}>
-            <span>Customer</span>
-            {/* Masked: the receipt goes home with the customer and is often left on the counter. */}
-            <span>{sale.customer.name ?? ''} {sale.customer.phoneMasked ?? ''}</span>
-          </div>
-        )}
-        {/* A tax invoice to a GST-registered business: the buyer as issued (Rule 46). */}
-        {(sale.buyerGstin || sale.buyerName || sale.buyerAddress) && (
-          <>
-            <Rule />
-            <div><b>Bill to</b></div>
-            {sale.buyerName && <div>{sale.buyerName}</div>}
-            {sale.buyerAddress && <div style={{ whiteSpace: 'pre-line' }}>{sale.buyerAddress}</div>}
-            {sale.buyerGstin
-              ? <div>GSTIN {sale.buyerGstin}</div>
-              : stateOf(shop.gstin) && !(sale.lines ?? []).some(l => (l.igstPaise ?? 0) > 0) && <div>State {stateOf(shop.gstin)}</div>}
-          </>
-        )}
-
-        <Rule />
-
-        {sale.lines.map(line => (
-          <div key={line.id} style={{ marginBottom: 4 }}>
-            <div>{line.description}</div>
-            <div style={s.line}>
-              <span style={s.muted}>
-                {/* Each part kept whole: on 80 mm "−₹300" broke after the minus sign (live, 8 Oct). */}
-                {[
-                  // Cloth (16 Nov): "2.25 m × ₹450 / m".
-                  unitOfLine(line)
-                    ? `${qtyText(line.qty, unitOfLine(line))} × ${rupees(perUnitPaise(line.unitPricePaise, unitOfLine(line)))} / ${unitOfLine(line).short}`
-                    : `${line.qty} × ${rupees(line.unitPricePaise)}`,
-                  // A service's code is a SAC, and every SAC starts 99 (fall & pico, 10 Oct).
-                  line.hsn ? `${String(line.hsn).startsWith('99') ? 'SAC' : 'HSN'} ${line.hsn}` : '',
-                  kindOf(sale) === 'TAX_INVOICE' ? `GST ${Number(line.taxRate)}%` : '',
-                  line.discountPaise > 0 ? `−${rupees(line.discountPaise)}` : ''
-                ].filter(Boolean).map((part, i) => (
-                  <Fragment key={i}>{i ? ' · ' : ''}<span style={{ whiteSpace: 'nowrap' }}>{part}</span></Fragment>
-                ))}
-              </span>
-              <b>{rupees(line.lineTotalPaise)}</b>
-            </div>
-          </div>
-        ))}
-
-        <Rule />
-
-        <div style={s.line}><span>Subtotal</span><span>{rupees(sale.subtotalPaise)}</span></div>
-        {/* Offers apart from a discount by hand; the hand one as a percent of what the offers left (14 Oct). */}
-        {(sale.offersPaise ?? 0) > 0 && (
-          <div style={s.line}><span>Offers</span><span>−{rupees(sale.offersPaise)}</span></div>
-        )}
-        {sale.discountPaise - (sale.offersPaise ?? 0) > 0 && (
-          <div style={s.line}>
-            <span>{discountLabel(sale.discountPaise - (sale.offersPaise ?? 0), sale.subtotalPaise - (sale.offersPaise ?? 0), (sale.offersPaise ?? 0) > 0)}</span>
-            <span>−{rupees(sale.discountPaise - (sale.offersPaise ?? 0))}</span>
-          </div>
-        )}
-        {/* Rule 46: the taxable value, and each tax with its RATE -- one CGST/SGST (or IGST) pair per rate. */}
-        {sale.taxPaise > 0 && (
-          <>
-            <div style={s.line}><span>Taxable value</span><span>{rupees(sale.totalPaise - sale.roundOffPaise - sale.taxPaise)}</span></div>
-            {byRate(sale.lines).map(g => igst > 0 ? (
-              <div key={g.rate} style={s.line}><span>IGST {g.rate}%</span><span>{rupees(g.igst)}</span></div>
-            ) : (
-              <Fragment key={g.rate}>
-                <div style={s.line}><span>CGST {g.rate / 2}%</span><span>{rupees(g.cgst)}</span></div>
-                <div style={s.line}><span>SGST {g.rate / 2}%</span><span>{rupees(g.sgst)}</span></div>
-              </Fragment>
+          <span style={s.muted}>
+            {/* Each part kept whole: on 80 mm "−₹300" broke after the minus sign (live, 8 Oct). */}
+            {[
+              // Cloth (16 Nov): "2.25 m × ₹450 / m".
+              unitOfLine(line)
+                ? `${qtyText(line.qty, unitOfLine(line))} × ${rupees(perUnitPaise(line.unitPricePaise, unitOfLine(line)))} / ${unitOfLine(line).short}`
+                : `${line.qty} × ${rupees(line.unitPricePaise)}`,
+              // A service's code is a SAC, and every SAC starts 99 (fall & pico, 10 Oct).
+              line.hsn ? `${String(line.hsn).startsWith('99') ? 'SAC' : 'HSN'} ${line.hsn}` : '',
+              kindOf(sale) === 'TAX_INVOICE' ? `GST ${Number(line.taxRate)}%` : '',
+              line.discountPaise > 0 ? `−${rupees(line.discountPaise)}` : ''
+            ].filter(Boolean).map((part, i) => (
+              <Fragment key={i}>{i ? ' · ' : ''}<span style={{ whiteSpace: 'nowrap' }}>{part}</span></Fragment>
             ))}
-          </>
-        )}
-        {sale.roundOffPaise !== 0 && (
-          <div style={s.line}><span>Round off</span><span>{rupees(sale.roundOffPaise)}</span></div>
-        )}
+          </span>
+          <b>{rupees(line.lineTotalPaise)}</b>
+        </div>
+      </div>
+    ))}
+    </>
+  )
+}
 
-        <Rule />
-
-        <div style={{ ...s.line, fontSize: 15 }}><b>Total</b><b>{rupees(sale.totalPaise)}</b></div>
-
-        {sale.payments.map(p => (
-          <div key={p.id} style={s.line}>
-            <span>
-              {p.status === 'WRITTEN_OFF' ? 'Written off' : (METHOD[p.method] ?? p.method)}
-              {/* A cheque names itself: the customer's copy is their proof of which cheque it was. */}
-              {p.method === 'CHEQUE' && p.reference ? ` ${p.reference}` : ''}
-              {/*
-                * Printed on the customer's copy on purpose. If the shop is still checking whether
-                * a transfer landed, the person who made it should be able to see that from their
-                * own receipt rather than be telephoned about it later.
-                */}
-              {p.status === 'NEEDS_CHECKING' && <span style={s.pending}> (being checked)</span>}
-              {p.status === 'VOID' && <span style={s.pending}> (not received)</span>}
-            </span>
-            <span>{rupees(p.amountPaise)}</span>
-          </div>
+/** Subtotal, offers and discount, the tax by rate, the total, and how it was paid. */
+function SheetTotals({ sale }) {
+  /*
+   * Summed from what was CHARGED, never worked out again here.
+   *
+   * The split is stored on each line for exactly this reason: the odd paisa of an odd tax has to
+   * go to one side, and a receipt recomputing it would make a reprint disagree with the original
+   * the day that rule changes. A GST invoice has to say the same thing in five years.
+   */
+  const igst = sale.lines.reduce((sum, l) => sum + (l.igstPaise ?? 0), 0)
+  return (
+    <>
+    <div style={s.line}><span>Subtotal</span><span>{rupees(sale.subtotalPaise)}</span></div>
+    {/* Offers apart from a discount by hand; the hand one as a percent of what the offers left (14 Oct). */}
+    {(sale.offersPaise ?? 0) > 0 && (
+      <div style={s.line}><span>Offers</span><span>−{rupees(sale.offersPaise)}</span></div>
+    )}
+    {sale.discountPaise - (sale.offersPaise ?? 0) > 0 && (
+      <div style={s.line}>
+        <span>{discountLabel(sale.discountPaise - (sale.offersPaise ?? 0), sale.subtotalPaise - (sale.offersPaise ?? 0), (sale.offersPaise ?? 0) > 0)}</span>
+        <span>−{rupees(sale.discountPaise - (sale.offersPaise ?? 0))}</span>
+      </div>
+    )}
+    {/* Rule 46: the taxable value, and each tax with its RATE -- one CGST/SGST (or IGST) pair per rate. */}
+    {sale.taxPaise > 0 && (
+      <>
+        <div style={s.line}><span>Taxable value</span><span>{rupees(sale.totalPaise - sale.roundOffPaise - sale.taxPaise)}</span></div>
+        {byRate(sale.lines).map(g => igst > 0 ? (
+          <div key={g.rate} style={s.line}><span>IGST {g.rate}%</span><span>{rupees(g.igst)}</span></div>
+        ) : (
+          <Fragment key={g.rate}>
+            <div style={s.line}><span>CGST {g.rate / 2}%</span><span>{rupees(g.cgst)}</span></div>
+            <div style={s.line}><span>SGST {g.rate / 2}%</span><span>{rupees(g.sgst)}</span></div>
+          </Fragment>
         ))}
-        {/* POS-EXC-005. The customer's copy of an exchange says what it was against. */}
-        {sale.exchangedFrom && (
-          <div style={s.muted}>
-            Exchange against {sale.exchangedFrom.originalInvoiceNo} · credit note {sale.exchangedFrom.creditNoteNo}
-          </div>
-        )}
-        {sale.payments.some(p => p.changePaise > 0) && (
-          <div style={s.line}>
-            <span>Change</span>
-            <span>{rupees(sale.payments.reduce((n, p) => n + (p.changePaise ?? 0), 0))}</span>
-          </div>
-        )}
+      </>
+    )}
+    {sale.roundOffPaise !== 0 && (
+      <div style={s.line}><span>Round off</span><span>{rupees(sale.roundOffPaise)}</span></div>
+    )}
 
-        {/*
-          * A kept order's receipt is also the customer's claim ticket: what is being done, when to
-          * come, and what they still owe. They will bring this back to collect.
-          */}
-        {/* A counter bill still owed: a cheque that bounced, a UPI that never arrived (live 12 Oct). */}
-        {sale.kind !== 'KEPT' && sale.owedPaise > 0 && (
+    <Rule />
+
+    <div style={{ ...s.line, fontSize: 15 }}><b>Total</b><b>{rupees(sale.totalPaise)}</b></div>
+
+    {sale.payments.map(p => (
+      <div key={p.id} style={s.line}>
+        <span>
+          {p.status === 'WRITTEN_OFF' ? 'Written off' : (METHOD[p.method] ?? p.method)}
+          {/* A cheque names itself: the customer's copy is their proof of which cheque it was. */}
+          {p.method === 'CHEQUE' && p.reference ? ` ${p.reference}` : ''}
+          {/*
+            * Printed on the customer's copy on purpose. If the shop is still checking whether
+            * a transfer landed, the person who made it should be able to see that from their
+            * own receipt rather than be telephoned about it later.
+            */}
+          {p.status === 'NEEDS_CHECKING' && <span style={s.pending}> (being checked)</span>}
+          {p.status === 'VOID' && <span style={s.pending}> (not received)</span>}
+        </span>
+        <span>{rupees(p.amountPaise)}</span>
+      </div>
+    ))}
+    {/* POS-EXC-005. The customer's copy of an exchange says what it was against. */}
+    {sale.exchangedFrom && (
+      <div style={s.muted}>
+        Exchange against {sale.exchangedFrom.originalInvoiceNo} · credit note {sale.exchangedFrom.creditNoteNo}
+      </div>
+    )}
+    {sale.payments.some(p => p.changePaise > 0) && (
+      <div style={s.line}>
+        <span>Change</span>
+        <span>{rupees(sale.payments.reduce((n, p) => n + (p.changePaise ?? 0), 0))}</span>
+      </div>
+    )}
+    </>
+  )
+}
+
+/** What a counter bill still owes, or where a kept order or credit sale stands now. */
+function SheetStanding({ sale }) {
+  return (
+    <>
+    {/*
+      * A kept order's receipt is also the customer's claim ticket: what is being done, when to
+      * come, and what they still owe. They will bring this back to collect.
+      */}
+    {/* A counter bill still owed: a cheque that bounced, a UPI that never arrived (live 12 Oct). */}
+    {sale.kind !== 'KEPT' && sale.owedPaise > 0 && (
+      <div style={{ ...s.line, fontWeight: 700 }}>
+        <span>Balance due</span><span>{rupees(sale.owedPaise)}</span>
+      </div>
+    )}
+    {sale.kind === 'KEPT' && (
+      <>
+        <Rule />
+        {/* A credit sale is a kept order that went home at once: it is owed, not waiting. */}
+        {/* Reprinted later it says where things stand now, not what they were (live, 8 Oct). */}
+        <div style={s.centre}><b>{keptHeading(sale)}</b></div>
+        {sale.note && <div>{sale.note}</div>}
+        {sale.promisedAt && sale.fulfilment !== 'HANDED_OVER' && (
+          <div style={s.line}>
+            <span>Collect on</span>
+            <span>{new Date(sale.promisedAt).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+          </div>
+        )}
+        {sale.owedPaise > 0 && (
           <div style={{ ...s.line, fontWeight: 700 }}>
             <span>Balance due</span><span>{rupees(sale.owedPaise)}</span>
           </div>
         )}
-        {sale.kind === 'KEPT' && (
-          <>
-            <Rule />
-            {/* A credit sale is a kept order that went home at once: it is owed, not waiting. */}
-            {/* Reprinted later it says where things stand now, not what they were (live, 8 Oct). */}
-            <div style={s.centre}><b>{keptHeading(sale)}</b></div>
-            {sale.note && <div>{sale.note}</div>}
-            {sale.promisedAt && sale.fulfilment !== 'HANDED_OVER' && (
-              <div style={s.line}>
-                <span>Collect on</span>
-                <span>{new Date(sale.promisedAt).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
-              </div>
-            )}
-            {sale.owedPaise > 0 && (
-              <div style={{ ...s.line, fontWeight: 700 }}>
-                <span>Balance due</span><span>{rupees(sale.owedPaise)}</span>
-              </div>
-            )}
-          </>
-        )}
+      </>
+    )}
+    </>
+  )
+}
 
-        {sale.savedPaise > 0 && (
-          <>
-            <Rule />
-            {/* The cheapest loyalty tool there is, and it costs one line. */}
-            <div style={s.centre}><b>You saved {rupees(sale.savedPaise)}</b></div>
-          </>
-        )}
+/** Savings, points, the composition declaration, the shop footer and the bill online. */
+function SheetFoot({ sale, shop, qr }) {
+  return (
+    <>
+    {sale.savedPaise > 0 && (
+      <>
+        <Rule />
+        {/* The cheapest loyalty tool there is, and it costs one line. */}
+        <div style={s.centre}><b>You saved {rupees(sale.savedPaise)}</b></div>
+      </>
+    )}
 
-        {(sale.pointsEarned > 0 || sale.pointsUsed > 0) && (
-          <>
-            <Rule />
-            {sale.pointsUsed > 0 && <div style={s.line}><span>Points used</span><span>{sale.pointsUsed}</span></div>}
-            {sale.pointsEarned > 0 && <div style={s.line}><span>Points earned</span><span>{sale.pointsEarned}</span></div>}
-            {sale.pointsBalanceAfter != null && <div style={{ ...s.line, fontWeight: 700 }}><span>Points balance</span><span>{sale.pointsBalanceAfter}</span></div>}
-          </>
-        )}
+    {(sale.pointsEarned > 0 || sale.pointsUsed > 0) && (
+      <>
+        <Rule />
+        {sale.pointsUsed > 0 && <div style={s.line}><span>Points used</span><span>{sale.pointsUsed}</span></div>}
+        {sale.pointsEarned > 0 && <div style={s.line}><span>Points earned</span><span>{sale.pointsEarned}</span></div>}
+        {sale.pointsBalanceAfter != null && <div style={{ ...s.line, fontWeight: 700 }}><span>Points balance</span><span>{sale.pointsBalanceAfter}</span></div>}
+      </>
+    )}
 
-        {kindOf(sale) === 'BILL_OF_SUPPLY' && (
-          <>
-            <Rule />
-            <div style={s.centre}>{COMPOSITION_DECLARATION}</div>
-          </>
-        )}
+    {kindOf(sale) === 'BILL_OF_SUPPLY' && (
+      <>
+        <Rule />
+        <div style={s.centre}>{COMPOSITION_DECLARATION}</div>
+      </>
+    )}
 
-        {shop.receiptFooter && (
-          <>
-            <Rule />
-            <div style={s.centre}>{shop.receiptFooter}</div>
-          </>
-        )}
+    {shop.receiptFooter && (
+      <>
+        <Rule />
+        <div style={s.centre}>{shop.receiptFooter}</div>
+      </>
+    )}
 
-        {/* POS-RCPT-009. The customer scans this for the bill online -- and its PDF. */}
-        {qr && (
-          <div style={s.qrBlock}>
-            <img src={qr} alt="QR code for this bill online" style={s.qr} />
-            <div style={s.muted}>Scan for this bill online</div>
-          </div>
-        )}
+    {/* POS-RCPT-009. The customer scans this for the bill online -- and its PDF. */}
+    {qr && (
+      <div style={s.qrBlock}>
+        <img src={qr} alt="QR code for this bill online" style={s.qr} />
+        <div style={s.muted}>Scan for this bill online</div>
       </div>
-    </div>
+    )}
+    </>
   )
 }
 
