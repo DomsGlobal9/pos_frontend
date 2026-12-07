@@ -8,16 +8,18 @@ import { isTouchFirst } from '../lib/useMedia.js'
 import { useBasketQuote, useCustomerWallet } from '../lib/useTillOffers.js'
 import { readyToSuggest, nothingMatches, useSuggestKeys, SUGGEST_MAX, SUGGEST_DELAY_MS } from '../lib/suggest.js'
 import { askYesNo } from '../components/Ask.jsx'
-import { basketTotals, estimatedTaxablePaise, lineTotal, unitPrice, offerOn, saveDraft, loadDraft, clearDraft, newOnceKey } from '../lib/basket.js'
+import { basketTotals, estimatedTaxablePaise, unitPrice, saveDraft, loadDraft, clearDraft, newOnceKey } from '../lib/basket.js'
 import { addToOutbox, isNetworkFailure, outboxItems } from '../lib/outbox.js'
 import { checkIn } from '../lib/device.js'
 import PaymentPanel from '../components/PaymentPanel.jsx'
 import Receipt from '../components/Receipt.jsx'
 import VariantSheet from '../components/VariantSheet.jsx'
 import LengthSheet from '../components/LengthSheet.jsx'
-import { isMeasured, qtyText, stepOf, perUnitPaise } from '../lib/units.js'
+import { isMeasured, qtyText, perUnitPaise } from '../lib/units.js'
 import useEscape from '../lib/useEscape.js'
 import ShiftBar from '../components/ShiftBar.jsx'
+import TillBasket from '../components/TillBasket.jsx'
+import TillTotal from '../components/TillTotal.jsx'
 import { Search, ScanBarcode, UserPlus, User, X, Camera } from 'lucide-react'
 import Select from '../components/Select.jsx'
 // Loaded only when the camera is opened: the barcode reader is large, and the sell screen's own
@@ -758,99 +760,7 @@ export default function Till() {
             </div>
           )}
 
-          {/*
-            * On a phone or tablet the basket is a list of cards, one per line -- a five-column table
-            * squeezed into 390px scrolls sideways and hides the line total. At the counter it stays a
-            * table, where the columns are what a cashier scans down.
-            */}
-          {lines.length > 0 && stacked && (
-            <ul style={s.lineList} className="card-list">
-              {lines.map(line => (
-                <li key={line.id} style={s.lineRow}>
-                  <div style={s.lineTop}>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={s.lineName}>{line.name}</div>
-                      <div style={s.muted}>
-                        {[line.colour, line.size].filter(Boolean).join(', ')}
-                        {line.colour || line.size ? ' · ' : ''}{line.code}
-                      </div>
-                    </div>
-                    <div style={{ textAlign: 'right' }}>
-                      <b style={s.lineTotal}>{rupees(lineTotal(line, offers))}</b>
-                      {offerOn(line, offers) > 0 && <div style={s.offer}>offer −{rupees(offerOn(line, offers))}</div>}
-                    </div>
-                  </div>
-                  <div style={s.lineBottom}>
-                    <div style={s.qty}>
-                      <button style={s.qtyBtn} onClick={() => setQty(line.id, line.qty - stepOf(line.unit))} aria-label="One less">−</button>
-                      <span style={s.qtyNum}>{qtyText(line.qty, line.unit)}</span>
-                      <button style={s.qtyBtn} onClick={() => setQty(line.id, line.qty + stepOf(line.unit))} aria-label="One more">+</button>
-                    </div>
-                    <button style={s.priceBtn} onClick={() => overridePrice(line.id)} aria-label={`Change the price of ${line.name}`}>
-                      {isMeasured(line.unit) ? `${rupees(perUnitPaise(unitPrice(line), line.unit))} / ${line.unit.short}` : `${rupees(unitPrice(line))} each`}
-                    </button>
-                    {line.overridePricePaise && <span style={s.wasPrice}>was {rupees(perUnitPaise(line.pricePaise, line.unit))}</span>}
-                    <button style={{ ...s.remove, marginLeft: 'auto' }} onClick={() => setQty(line.id, 0)} aria-label={`Remove ${line.name}`}>×</button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {lines.length > 0 && !stacked && (
-            <div style={s.basket}>
-            <table style={s.table}>
-              <thead>
-                <tr>
-                  <th style={s.th}>Item</th>
-                  <th style={{ ...s.th, width: 130 }}>Qty</th>
-                  <th style={{ ...s.thRight, width: 110 }}>Price</th>
-                  <th style={{ ...s.thRight, width: 110 }}>Total</th>
-                  <th style={{ ...s.th, width: 44 }} />
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map(line => (
-                  <tr key={line.id}>
-                    <td style={s.td}>
-                      {line.name}
-                      <div style={s.muted}>
-                        {[line.colour, line.size].filter(Boolean).join(', ')}
-                        {line.colour || line.size ? ' · ' : ''}{line.code}
-                      </div>
-                    </td>
-                    <td style={s.td}>
-                      <div style={s.qty}>
-                        <button style={s.qtyBtn} onClick={() => setQty(line.id, line.qty - stepOf(line.unit))} aria-label="One less">−</button>
-                        <span style={s.qtyNum}>{qtyText(line.qty, line.unit)}</span>
-                        <button style={s.qtyBtn} onClick={() => setQty(line.id, line.qty + stepOf(line.unit))} aria-label="One more">+</button>
-                      </div>
-                    </td>
-                    <td style={s.tdRight}>
-                      <button
-                        style={s.priceBtn}
-                        onClick={() => overridePrice(line.id)}
-                        aria-label={`Change the price of ${line.name}`}
-                      >
-                        {rupees(perUnitPaise(unitPrice(line), line.unit))}{isMeasured(line.unit) ? ` / ${line.unit.short}` : ''}
-                      </button>
-                      {line.overridePricePaise && (
-                        <div style={s.wasPrice}>was {rupees(perUnitPaise(line.pricePaise, line.unit))}</div>
-                      )}
-                    </td>
-                    <td style={s.tdRight}>
-                      <b>{rupees(lineTotal(line, offers))}</b>
-                      {offerOn(line, offers) > 0 && <div style={s.offer}>offer −{rupees(offerOn(line, offers))}</div>}
-                    </td>
-                    <td style={s.td}>
-                      <button style={s.remove} onClick={() => setQty(line.id, 0)} aria-label={`Remove ${line.name}`}>×</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-            </div>
-          )}
+          <TillBasket lines={lines} stacked={stacked} offers={offers} setQty={setQty} overridePrice={overridePrice} s={s} />
         </section>
 
         <aside style={{ ...s.right, ...(stacked ? s.rightStacked : s.rightSplit) }} className={stacked ? 'till-checkout' : undefined}>
@@ -918,34 +828,7 @@ export default function Till() {
                 </button>
               </div>
             )}
-            <div style={stacked ? { minWidth: 0, alignSelf: 'end' } : undefined} className={stacked ? 'till-total' : undefined}>
-            <div style={s.totalLabel}>Total</div>
-            <div style={stacked ? { ...s.totalValue, fontSize: 34 } : s.totalValue}>{rupees(totals.totalPaise)}</div>
-            {totals.offersPaise > 0 && (
-              <div style={s.offer}>Offers −{rupees(totals.offersPaise)}</div>
-            )}
-            {quote?.coupon && (
-              <div style={quote.coupon.accepted ? s.offer : s.muted}>
-                {quote.coupon.accepted ? `Code ${quote.coupon.code} applied` : (quote.coupon.reason ?? `Code ${quote.coupon.code} not accepted`)}
-              </div>
-            )}
-            {quote?.failed && <div style={s.muted}>Offers could not be checked</div>}
-            {quote?.notes?.[0] && <div style={s.muted}>{quote.notes[0]}</div>}
-            {totals.discountPaise > 0 && (
-              <div style={s.muted}>Discount −{rupees(totals.discountPaise)}</div>
-            )}
-            {totals.roundOffPaise !== 0 && (
-              <div style={s.muted}>Rounding {rupees(totals.roundOffPaise)}</div>
-            )}
-            <div style={{ ...s.muted, marginTop: 8 }}>
-              {lines.length} {lines.length === 1 ? 'line' : 'lines'}
-              {' · '}
-              {(() => {
-                const n = lines.reduce((sum, l) => sum + (isMeasured(l.unit) ? 1 : l.qty), 0)
-                return `${n} ${n === 1 ? 'item' : 'items'}`
-              })()}
-            </div>
-            </div>
+            <TillTotal totals={totals} quote={quote} lines={lines} stacked={stacked} s={s} />
           </div>
 
           <div style={stacked ? { display: 'grid', gap: 8, alignSelf: 'end' } : { display: 'grid', gap: 8 }} className={stacked ? 'till-actions' : undefined}>
