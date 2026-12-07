@@ -20,6 +20,9 @@ export default defineConfig({
   // The version a device reports in its check-in (POS-DEV-004), so the owner can see which till is
   // still on an old build.
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // vite 8.4 folds the start-up pieces (api, axios, session, jsx-runtime) into the main chunk: 491 KB, the same
+  // bytes the till loaded as five files before (engineering audit, 7 Dec). Warn only if it grows past that.
+  build: { chunkSizeWarningLimit: 560 },
   plugins: [
     react(),
     VitePWA({
