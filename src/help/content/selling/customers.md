@@ -11,7 +11,7 @@ keywords: customer phone number add customer find customer visits spent owes poi
 ## Add a customer at the till
 
 1. On **Sell**, press **Add customer**.
-2. Type their 10-digit mobile number in [[1]] and press Enter.
+2. Type their 10-digit mobile number in [[1]] and press Enter. Known customers show up under the box as you type, from 4 digits of the number (any part of it) or 2 letters of the name: press the down arrow and Enter, or tap one.
 3. Someone known: press [[2]] **Use** with their name. Someone new: type a name if you like and press **Add and use**.
 
 

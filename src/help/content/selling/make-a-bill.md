@@ -35,7 +35,7 @@ Tap the camera button (**Scan with camera**) to scan a tag with a phone or table
 
 ## 2. Add the customer (if they want)
 
-Press **Add customer**, type their 10-digit mobile number. A known customer comes up by name; a new one is
+Press **Add customer**, type their 10-digit mobile number (known customers are suggested from 4 digits). A known customer comes up by name; a new one is
 added with a name if you type it. A customer is needed for points, credit, kept orders and business bills
 — never for a plain cash sale. See [Customers](/help/selling/customers).
 

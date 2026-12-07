@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useInfiniteQuery } from '../lib/query.js'
 import { loadBills, rupees, messageFor } from '../lib/api.js'
 import Select from '../components/Select.jsx'
 import { BackButton } from '../components/NavLinks.jsx'
+import { readyToSuggest, nothingMatches, SUGGEST_DELAY_MS } from '../lib/suggest.js'
 
 /**
  * WF-SALES-01. POS-SALE-001..006.
@@ -24,7 +25,28 @@ export default function Bills() {
   const [q, setQ] = useState('')
   const [method, setMethod] = useState('')
   const [when, setWhen] = useState('')
-  const params = { q: q.trim(), method, ...dateRange(when) }
+  /*
+   * AS YOU TYPE, by the rule every module shares (lib/suggest.js, 7 Dec): the list follows the box 250 ms after
+   * the last key, from 2 letters or 4 digits of a number -- part of an invoice number, of a phone number
+   * anywhere in it, or of a name. Less than that, the list stays as it is rather than flickering per key.
+   */
+  const [searching, setSearching] = useState('')
+  useEffect(() => {
+    const t = setTimeout(() => setSearching(readyToSuggest(q) ? q.trim() : ''), SUGGEST_DELAY_MS)
+    return () => clearTimeout(t)
+  }, [q])
+  const params = { q: searching, method, ...dateRange(when) }
+  // Arrow down from the box walks the bills; Escape comes back to it.
+  const box = useRef(null)
+  const list = useRef(null)
+  function walk(event) {
+    const rows = [...(list.current?.querySelectorAll('a[data-bill]') ?? [])]
+    if (!rows.length) return
+    const at = rows.indexOf(document.activeElement)
+    if (event.key === 'ArrowDown') { event.preventDefault(); rows[Math.min(rows.length - 1, at + 1)]?.focus() }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); (at <= 0 ? box.current : rows[at - 1])?.focus() }
+    else if (event.key === 'Escape' && at >= 0) { event.preventDefault(); box.current?.focus() }
+  }
 
   /*
    * Older bills are ADDED below, not swapped in. The first version replaced the list with the next
@@ -52,7 +74,9 @@ export default function Bills() {
       {/* One row on a computer, search over two drop-downs on a phone (17 Nov: three boxes stacked full width). */}
       <div className="filter-row">
         <input
+          ref={box}
           value={q}
+          onKeyDown={walk}
           onChange={e => reset(setQ)(e.target.value)}
           placeholder="Invoice number, phone or name"
           aria-label="Find a bill"
@@ -78,16 +102,18 @@ export default function Bills() {
 
       {!isLoading && bills.length === 0 && (
         <p style={s.muted}>
-          {q || method || when
+          {searching
+            ? `${nothingMatches(searching)}. Try fewer letters, or clear the filters.`
+            : method || when
             ? 'No bills match that. Try a shorter search, or clear the filters.'
             : 'No bills yet. They appear here as soon as you sell something.'}
         </p>
       )}
 
-      <ul style={s.list} className="card-list">
+      <ul style={s.list} className="card-list" ref={list} onKeyDown={walk}>
         {bills.map(bill => (
           <li key={bill.id}>
-            <Link to={`/bills/${bill.id}`} style={s.row}>
+            <Link to={`/bills/${bill.id}`} style={s.row} data-bill>
               <div style={s.rowMain}>
                 <div>
                   <b>{rupees(bill.totalPaise)}</b>

@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { searchItems, loadScanIndex, completeSale, parkBill, messageFor, rupees, loadTillStaff } from '../lib/api.js'
 import { isTouchFirst } from '../lib/useMedia.js'
 import { useBasketQuote, useCustomerWallet } from '../lib/useTillOffers.js'
+import { readyToSuggest, nothingMatches, useSuggestKeys, SUGGEST_MAX, SUGGEST_DELAY_MS } from '../lib/suggest.js'
 import { askYesNo } from '../components/Ask.jsx'
 import { basketTotals, estimatedTaxablePaise, lineTotal, unitPrice, offerOn, saveDraft, loadDraft, clearDraft, newOnceKey } from '../lib/basket.js'
 import { addToOutbox, isNetworkFailure, outboxItems } from '../lib/outbox.js'
@@ -58,6 +59,8 @@ export default function Till() {
   const [onceKey, setOnceKey] = useState(draft.onceKey)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
+  // What the last pause's search found nothing for, so the box can say so under itself (7 Dec).
+  const [noMatch, setNoMatch] = useState(null)
   const [busy, setBusy] = useState(false)
   const [paying, setPaying] = useState(false)
   const [receipt, setReceipt] = useState(null)
@@ -260,7 +263,9 @@ export default function Till() {
   queryNow.current = query
   useEffect(() => {
     const q = query.trim()
-    if (q.length < 2) { if (!q) setResults([]); return }
+    setNoMatch(null)
+    // The shared rule (lib/suggest.js): 2 letters, or 4 digits for a number.
+    if (!readyToSuggest(q)) { if (!q) setResults([]); return }
     if (paying || receipt || keeping) return
     const ep = episode.current
     const timer = setTimeout(async () => {
@@ -274,14 +279,19 @@ export default function Till() {
           addItem(found.items[0], q)
         } else {
           setResults(found.items)
+          setNoMatch(found.items.length === 0 ? q : null)
         }
       } catch { /* still typing; Enter says what went wrong */ } finally {
         if (pending.current === entry) pending.current = null
       }
-    }, 350)
+    }, SUGGEST_DELAY_MS)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query, paying, receipt, keeping])
+
+  // At most 8 under the box; arrow keys move through them, Enter picks, Escape closes (lib/suggest.js).
+  const shown = results.slice(0, SUGGEST_MAX)
+  const suggestKeys = useSuggestKeys(shown.length, i => chooseItem(shown[i]), () => setResults([]))
 
   /*
    * Answers what happened, for the camera (25 Nov: it keeps scanning while items go straight in):
@@ -671,6 +681,11 @@ export default function Till() {
               autoFocus
               value={query}
               onChange={e => setQuery(e.target.value)}
+              onKeyDown={suggestKeys.onKeyDown}
+              role="combobox"
+              aria-expanded={shown.length > 0}
+              aria-controls="item-matches"
+              aria-activedescendant={suggestKeys.active >= 0 ? `item-match-${suggestKeys.active}` : undefined}
               placeholder="Scan a barcode, or type a code or name"
               aria-label="Find an item"
               className="wide-input"
@@ -701,11 +716,14 @@ export default function Till() {
             </Suspense>
           )}
 
-          {results.length > 0 && (
-            <ul style={s.results} className="card-list" aria-label="Matches">
-              {results.map(item => (
-                <li key={item.id}>
-                  <button style={s.result} onClick={() => chooseItem(item)}>
+          {noMatch && results.length === 0 && query.trim() === noMatch && (
+            <p style={s.noMatch} role="status">{nothingMatches(noMatch)}</p>
+          )}
+          {shown.length > 0 && (
+            <ul style={s.results} className="card-list" aria-label="Matches" id="item-matches" role="listbox">
+              {shown.map((item, index) => (
+                <li key={item.id} id={`item-match-${index}`} role="option" aria-selected={suggestKeys.active === index}>
+                  <button style={{ ...s.result, ...(suggestKeys.active === index ? s.resultActive : null) }} onClick={() => chooseItem(item)} onMouseEnter={() => suggestKeys.setActive(index)}>
                     {item.imageUrl
                       ? <img src={item.imageUrl} alt="" style={s.thumb} />
                       : <span style={{ ...s.thumb, ...s.noImage }} aria-hidden="true" />}
@@ -726,6 +744,9 @@ export default function Till() {
                   </button>
                 </li>
               ))}
+              {results.length > SUGGEST_MAX && (
+                <li style={s.moreMatches}>{results.length - SUGGEST_MAX} more match. Type more of the name or code to narrow it.</li>
+              )}
             </ul>
           )}
 
@@ -1158,6 +1179,10 @@ const s = {
     borderBottom: '1px solid var(--line)', background: 'transparent',
     textAlign: 'left', fontWeight: 400, gap: 14, minHeight: 68, padding: '8px 0'
   },
+  // The suggestion the arrow keys are on: Enter picks it.
+  resultActive: { background: 'var(--brand-tint)', boxShadow: 'inset 3px 0 0 var(--brand)' },
+  moreMatches: { padding: '10px 0', fontSize: 14, color: 'var(--ink-soft)' },
+  noMatch: { margin: '10px 2px', fontSize: 15, color: 'var(--ink-soft)' },
   resultText: { display: 'grid', flex: 1, minWidth: 0, gap: 2, fontWeight: 600 },
   resultRight: { display: 'grid', justifyItems: 'end', gap: 2 },
   thumb: { width: 48, height: 48, borderRadius: 12, flex: '0 0 auto', objectFit: 'cover' },

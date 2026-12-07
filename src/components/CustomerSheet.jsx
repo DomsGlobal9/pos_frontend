@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { findCustomerByPhone, createCustomer, saveCustomerDetails, rupees, messageFor } from '../lib/api.js'
+import { findCustomerByPhone, createCustomer, saveCustomerDetails, searchCustomers, rupees, messageFor } from '../lib/api.js'
+import { readyToSuggest, nothingMatches, useSuggestKeys, SUGGEST_MAX, SUGGEST_DELAY_MS } from '../lib/suggest.js'
 import useEscape from '../lib/useEscape.js'
 
 /**
@@ -36,9 +37,10 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
 
   useEffect(() => { phoneBox.current?.focus() }, [])
 
+
   /*
    * NO "LOOK UP" BUTTON (25 Nov, owner: everything automatic, the sale must be fast). The moment the number is
-   * complete -- ten digits, or with +91 or a leading 0 -- the till looks by itself. Half a number is never sent.
+   * complete -- ten digits, or with +91 or a leading 0 -- the till looks by itself. Half a number only suggests.
    * Enter still looks at once.
    */
   const complete = (() => {
@@ -54,9 +56,58 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phone, complete, searched])
 
+  /*
+   * SUGGESTIONS AS THEY TYPE (7 Dec, owner via Inventory: "even entering half a number, it should suggest").
+   * From 4 digits of the number -- anywhere in it -- or 2 letters of a name, up to 8 known customers under the
+   * box. Picking one is the same as finding them by their full number. The full-number look below still runs.
+   */
+  const [suggestions, setSuggestions] = useState([])
+  const [suggestedFor, setSuggestedFor] = useState(null)
+  const suggestSeq = useRef(0)
+  useEffect(() => {
+    const q = phone.trim()
+    const mine = ++suggestSeq.current
+    if (searched || complete || !readyToSuggest(q)) { setSuggestions([]); setSuggestedFor(null); return undefined }
+    const t = setTimeout(async () => {
+      try {
+        const list = await searchCustomers(q)
+        if (mine !== suggestSeq.current) return
+        setSuggestions((Array.isArray(list) ? list : list?.customers ?? []).slice(0, SUGGEST_MAX))
+        setSuggestedFor(q)
+      } catch { /* the full-number look still works; a failed suggestion stays quiet */ }
+    }, SUGGEST_DELAY_MS)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phone, searched])
+  function pickSuggestion(customer) {
+    asked.current++
+    suggestSeq.current++
+    setSuggestions([])
+    setSuggestedFor(null)
+    setPhone(customer.phoneDisplay ?? customer.phone ?? '')
+    setInventoryName(null)
+    setFound(customer)
+    setSearched(true)
+    setBusy(false)
+  }
+  const suggestKeys = useSuggestKeys(suggestions.length, i => pickSuggestion(suggestions[i]), () => { setSuggestions([]); setSuggestedFor(null) })
+
+  /*
+   * The next move gets the cursor in the same render that shows it: Enter uses a known customer, a new one goes
+   * straight to the name. Focused before the screen paints (7 Dec: a frame later, a quick Enter still landed in
+   * the phone box -- found when suggestions made that frame longer).
+   */
+  useLayoutEffect(() => {
+    if (searched) (found ? useBtn.current : nameBox.current)?.focus()
+  }, [searched, found])
+
   async function look(event) {
     event?.preventDefault()
     if (!phone.trim()) return
+    // A full look supersedes any suggestion still on its way: it can neither show nor take the focus.
+    suggestSeq.current++
+    setSuggestions([])
+    setSuggestedFor(null)
     const mine = ++asked.current
     setBusy(true)
     try {
@@ -68,8 +119,6 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
       if (answer?.inventoryName) setName(answer.inventoryName)
       setFound(customer)
       setSearched(true)
-      // Not known: the cashier's next move is the name, so put them there. Known: Enter uses them.
-      requestAnimationFrame(() => (customer ? useBtn.current : nameBox.current)?.focus())
     } catch (error) {
       if (mine !== asked.current) return
       // The server's phone messages are already written for a person -- "An Indian mobile number
@@ -168,13 +217,34 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
               inputMode="tel"
               value={phone}
               onChange={e => { asked.current++; setBusy(false); setPhone(e.target.value); setSearched(false); setFound(null); setInventoryName(null) }}
-              placeholder="10-digit mobile"
+              placeholder="Mobile number, or a name"
               aria-label="Customer phone number"
               autoComplete="off"
+              onKeyDown={suggestKeys.onKeyDown}
+              role="combobox"
+              aria-expanded={suggestions.length > 0}
+              aria-controls="customer-matches"
+              aria-activedescendant={suggestKeys.active >= 0 ? `customer-match-${suggestKeys.active}` : undefined}
             />
           </label>
-          {!searched && (
-            <p style={s.muted} aria-live="polite">{busy ? 'Looking…' : 'They show up as soon as the number is complete.'}</p>
+          {suggestions.length > 0 && (
+            <ul style={s.suggestList} id="customer-matches" role="listbox" aria-label="Matching customers">
+              {suggestions.map((c, index) => (
+                <li key={c.id} id={`customer-match-${index}`} role="option" aria-selected={suggestKeys.active === index}>
+                  <button type="button" style={{ ...s.suggestion, ...(suggestKeys.active === index ? s.suggestionActive : null) }}
+                    onClick={() => pickSuggestion(c)} onMouseEnter={() => suggestKeys.setActive(index)}>
+                    <span style={s.suggestName}>{c.name || 'No name yet'}</span>
+                    <span style={s.muted}>Customer · {c.phoneDisplay}{c.visitCount ? ` · ${c.visitCount} ${c.visitCount === 1 ? 'visit' : 'visits'}` : ''}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          {!searched && suggestions.length === 0 && suggestedFor && suggestedFor === phone.trim() && (
+            <p style={s.muted} role="status">{nothingMatches(suggestedFor)}{/^[+\d\s\-.()]+$/.test(suggestedFor) ? '. Finish the number to add them.' : ''}</p>
+          )}
+          {!searched && !suggestedFor && (
+            <p style={s.muted} aria-live="polite">{busy ? 'Looking…' : 'Matches show as you type. A full number finds them, or adds them.'}</p>
           )}
         </form>
 
@@ -262,6 +332,14 @@ const s = {
   head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between' },
   form: { display: 'grid', gap: 10 },
   label: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)' },
+  // Suggestions under the box (7 Dec): one tap or Enter picks a known customer.
+  suggestList: { listStyle: 'none', margin: '4px 0 0', padding: 0, border: '1px solid var(--line)', borderRadius: 'var(--radius-sm)', overflow: 'hidden' },
+  suggestion: {
+    width: '100%', display: 'grid', gap: 2, textAlign: 'left', border: 'none', borderRadius: 0, boxShadow: 'none',
+    borderBottom: '1px solid var(--line)', background: 'var(--panel)', padding: '10px 12px', minHeight: 'var(--tap, 44px)', fontWeight: 400
+  },
+  suggestionActive: { background: 'var(--brand-tint)', boxShadow: 'inset 3px 0 0 var(--brand)' },
+  suggestName: { fontWeight: 600, overflowWrap: 'anywhere' },
   known: { display: 'grid', gap: 6, padding: 12, border: '1px solid var(--line)', borderRadius: 10 },
   knownName: { fontSize: 18, fontWeight: 700 },
   stats: { display: 'flex', gap: 16, fontSize: 13, color: 'var(--ink-soft)' },
