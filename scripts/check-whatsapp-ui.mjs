@@ -7,39 +7,18 @@
  * the chip on the bill afterwards -- including the one that matters most, a send that FAILED after
  * it was accepted, which is invisible unless the bill shows it.
  *
- * Needs the backend started with:
- *   WHATSAPP_SERVICE_URL=http://127.0.0.1:4093  WHATSAPP_MODULE_KEY=ui-check-module-key
+ * Needs the backend started pointing at the shared stand-in, which this check starts itself (8 Dec; it
+ * used to need its own server on 4093, so it could not pass beside the other WhatsApp checks):
+ *   WHATSAPP_SERVICE_URL=http://localhost:18099  WHATSAPP_MODULE_KEY=standin-module-key-0123456789abcdef
  */
-import http from 'node:http';
-import { randomUUID } from 'node:crypto';
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
 import { WEB, call, db, signIn, ok, eq, finish, eventually } from './lib/pos.mjs';
+import { startWhatsApp } from './lib/wa-standin.mjs';
 
-const KEY = 'ui-check-module-key';
-const wa = { seen: [], stop: new Set(), status: 'DELIVERED' };
-const service = http.createServer((req, res) => {
-  let raw = '';
-  req.on('data', c => (raw += c));
-  req.on('end', () => {
-    const send = (s, b) => { res.writeHead(s, { 'content-type': 'application/json' }); res.end(JSON.stringify(b)); };
-    if (req.headers['x-module-key'] !== KEY) return send(401, { error: { code: 'UNAUTHORISED', message: 'bad key' } });
-    if (req.method === 'POST' && req.url === '/v1/messages') {
-      const body = JSON.parse(raw || '{}');
-      if (wa.stop.has(body.to)) return send(422, { error: { code: 'OPTED_OUT', message: 'This person replied STOP, so the shop cannot message them.' } });
-      const id = randomUUID();
-      wa.seen.push(body);
-      return send(202, { id, status: 'QUEUED' });
-    }
-    // The shop's linked number (12 Oct): what Settings shows and what auto-send checks first.
-    if (req.method === 'GET' && /^\/v1\/accounts\/client\//.test(req.url ?? '')) {
-      return send(200, { status: 'CONNECTED', phone: '+91 ••••• 02338', linkedAt: '2026-10-01T10:00:00Z', lastSeenAt: new Date().toISOString() });
-    }
-    const m = /^\/v1\/messages\/([\w-]+)$/.exec(req.url ?? '');
-    if (req.method === 'GET' && m) return send(200, { id: m[1], status: wa.status, failReason: wa.status === 'FAILED' ? 'That number is not on WhatsApp.' : null });
-    send(404, { error: { code: 'NOT_FOUND', message: 'no' } });
-  });
-});
-await new Promise(r => service.listen(4093, '127.0.0.1', r));
+// The shop's number is linked: the till sends bills itself. wa.delivery is what a sent message becomes.
+const service = await startWhatsApp({ status: 'CONNECTED' });
+const wa = service.wa;
+if (!(await service.configured())) { await service.close(); throw new Error('The till server has no WhatsApp: start it with WHATSAPP_SERVICE_URL=http://localhost:18099 (see lib/wa-standin.mjs).'); }
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
@@ -74,11 +53,11 @@ try {
   ok('the bill shows it was sent', await eventually(async () => /WhatsApp to ••••\d{4}/.test(await page.locator('body').innerText()), 20_000));
   // 13 Oct, live: "delivered" never became "read" on an open screen. Now it does, with no reload.
   await eventually(async () => /WhatsApp to ••••\d{4} · delivered/.test(await page.locator('body').innerText()), 20_000);
-  wa.status = 'READ';
+  wa.delivery = 'READ';
   ok('delivered turns to read on the open bill, with no reload',
     await eventually(async () => /WhatsApp to ••••\d{4} · read/.test(await page.locator('body').innerText()), 25_000),
     (await page.locator('body').innerText()).match(/WhatsApp to[^\n]*/g)?.join(' | '));
-  wa.status = 'DELIVERED';
+  wa.delivery = 'DELIVERED';
 
   /*
    * A send the service ACCEPTED and then could not deliver -- the number is not on WhatsApp, say.
@@ -89,7 +68,7 @@ try {
    * It starts from a FRESH press, because a DELIVERED row is never asked about again -- rightly,
    * since delivered does not become failed. The real path is accepted, then failed.
    */
-  wa.status = 'FAILED';
+  wa.delivery = 'FAILED';
   await page.getByRole('button', { name: 'WhatsApp' }).click();
   await eventually(async () => /Sent to/.test(await page.locator('body').innerText()), 20_000);
   await page.reload({ waitUntil: 'networkidle' });
@@ -101,7 +80,7 @@ try {
     !/FAILED|EXPIRED|QUEUED/.test(await chips()), await chips());
   ok('and it says why, for the person who has to do something about it',
     await eventually(async () => (await page.locator('[title*="not on WhatsApp"]').count()) > 0, 20_000), await chips());
-  wa.status = 'DELIVERED';
+  wa.delivery = 'DELIVERED';
 
   // ---- the customer who replied STOP ------------------------------------------------------
   wa.stop.add(phone);
@@ -126,12 +105,12 @@ try {
   const box = page.getByRole('region', { name: 'WhatsApp' });
   await box.waitFor();
   // 25 Nov: the number can be linked here too (Settings -> WhatsApp), so the card says "linked here or in Inventory".
-  await box.getByText(/Connected · \+91 ••••• 02338/).waitFor({ timeout: 10000 }).catch(() => {});
+  await box.getByText(/Connected · ••••4321/).waitFor({ timeout: 10000 }).catch(() => {});
   ok('Settings says what the till sends from: the shop\'s number, connected',
-    /Connected · \+91 ••••• 02338/.test(await box.innerText()) && /linked here or in Inventory/.test(await box.innerText()), (await box.innerText()).slice(0, 200));
+    /Connected · ••••4321/.test(await box.innerText()) && /linked here or in Inventory/.test(await box.innerText()), (await box.innerText()).slice(0, 200));
   ok('no switch to send bills by themselves: one per press (the service rule, the owner decision)', (await box.getByRole('checkbox').count()) === 0 && /one per press/.test(await box.innerText()));
 } finally {
   await browser.close();
-  service.close();
+  await service.close();
 }
 finish();

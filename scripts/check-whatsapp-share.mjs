@@ -6,10 +6,14 @@
  * Share instead: the cashier's own WhatsApp, opened with the message and the bill's web address
  * already in it. Nothing to set up, no daily cap, no linked number to get banned.
  *
- * Run with the backend started WITHOUT WHATSAPP_SERVICE_URL / WHATSAPP_MODULE_KEY.
+ * 8 Dec: runs against either local server -- one with no WhatsApp, or one pointed at the shared stand-in
+ * (lib/wa-standin.mjs), which this check starts with the shop's number NOT linked: the real way a till gets here.
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
 import { WEB, call, db, signIn, ok, eq, finish } from './lib/pos.mjs';
+import { startWhatsApp } from './lib/wa-standin.mjs';
+
+const service = await startWhatsApp({ status: 'NOT_LINKED' });
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
@@ -61,5 +65,6 @@ try {
   ], [0, 0]);
 } finally {
   await browser.close();
+  await service.close();
 }
 finish();

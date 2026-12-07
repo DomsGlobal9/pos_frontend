@@ -8,16 +8,18 @@
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
 import { signIn, ok, finish, fits } from './lib/pos.mjs';
+import { startWhatsApp } from './lib/wa-standin.mjs';
 
 const SHOTS = process.argv[2] ?? null;
-const WA = 'http://127.0.0.1:18099';
-const setState = (status) => fetch(`${WA}/__control`, { method: 'POST', body: JSON.stringify({ status }) });
-const links = async () => (await (await fetch(`${WA}/__count`)).json()).links;
 
 console.log('\ncheck-whatsapp-link-ui\n');
+// 8 Dec: the check starts the stand-in itself; it used to be started by hand, and the check failed when it was not.
+const wa = await startWhatsApp();
+const links = async () => wa.links();
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
-  await setState('NOT_LINKED');
+  if (!(await wa.configured())) throw new Error('The till server has no WhatsApp: start it with WHATSAPP_SERVICE_URL=http://localhost:18099 (see lib/wa-standin.mjs).');
+  await wa.set('NOT_LINKED');
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   await signIn(page, 'owner', '/settings');
   const card = page.getByRole('region', { name: 'WhatsApp' });
@@ -43,7 +45,7 @@ try {
 
   // The phone scans: the stand-in says Connected; the screen closes the panel by itself.
   const t0 = Date.now();
-  await setState('CONNECTED');
+  wa.flip('CONNECTED');   // the phone scans: the screen must notice by itself
   await card.getByText(/Connected · ••••4321/).waitFor({ timeout: 8_000 });
   ok('the phone scans: "Connected · ••••4321" by itself, the panel closes', (await card.getByRole('img', { name: /QR to scan/ }).count()) === 0, `${Date.now() - t0} ms`);
   ok('...within about 3 seconds', Date.now() - t0 < 4_000, `${Date.now() - t0} ms`);
@@ -84,7 +86,7 @@ try {
   await page.close();
 
   // A cashier links too (the owner's word), on a phone.
-  await setState('NOT_LINKED');
+  await wa.set('NOT_LINKED');
   const phonePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await signIn(phonePage, 'cashier', '/settings');
   const pc = phonePage.getByRole('region', { name: 'WhatsApp' });
@@ -94,14 +96,14 @@ try {
   ok('a cashier can link too, on a phone', true);
   await fits(phonePage, 'phone, QR');
   if (SHOTS) await phonePage.screenshot({ path: `${SHOTS}/wa-6-cashier-phone.png`, fullPage: true });
-  await setState('CONNECTED');
+  wa.flip('CONNECTED');   // the phone scans: the screen must notice by itself
   await pc.getByText(/Connected · ••••4321/).waitFor({ timeout: 8_000 });
   ok('...and sees it connect', true);
   await phonePage.close();
 } catch (e) {
   ok('the run finished', false, e.stack);
 } finally {
-  await setState('NOT_LINKED').catch(() => {});
+  await wa.close();
   await browser.close();
   finish();
 }

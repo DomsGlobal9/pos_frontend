@@ -18,6 +18,7 @@ import fs from 'node:fs';
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
 
 import { WEB, call as signedCall, signIn } from './lib/pos.mjs';
+import { startWhatsApp } from './lib/wa-standin.mjs';
 const API = 'cashier';
 const OWN = 'owner';
 const SHOTS = process.argv[2] ?? null;
@@ -34,6 +35,10 @@ const call = (role, method, p, body) => signedCall(role, method, p, body);
 
 const stopOwner = () => {  };
 process.on('exit', stopOwner);
+
+// The receipt half is about a till that cannot send WhatsApp itself: the shop's number not linked (8 Dec -- it
+// used to need a server with no WhatsApp at all, and failed beside the other WhatsApp checks). lib/wa-standin.mjs.
+const whatsapp = await startWhatsApp({ status: 'NOT_LINKED' });
 
 // A bill with a customer, as the till would make it.
 const shop = await call(API, 'GET', '/shop');
@@ -191,5 +196,6 @@ for (const [label, width, height] of [['phone', 390, 844], ['tablet', 768, 1024]
 
 console.log(`\n${passed} passed, ${failed} failed\n`);
 await browser.close();
+await whatsapp.close();
 stopOwner();
 process.exit(failed ? 1 : 0);

@@ -6,11 +6,16 @@
  *
  * Kept order ready, money due on a credit sale, a credit note, an estimate -- each opens wa.me for
  * the customer's own number with the words ready. A walk-in's bill offers nothing.
+ *
+ * 8 Dec: these are the links a till offers when it cannot send itself, so the shop's number is NOT linked
+ * (lib/wa-standin.mjs). With it linked, a credit note offers the tracked Send instead (check-whatsapp-ui).
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
 import { WEB, signIn, call, ok, finish } from './lib/pos.mjs';
+import { startWhatsApp } from './lib/wa-standin.mjs';
 
 console.log('\ncheck-whatsapp-links-ui\n');
+const service = await startWhatsApp({ status: 'NOT_LINKED' });
 const tail = String(Date.now()).slice(-8);
 const phone = '97' + tail;
 const created = await call('owner', 'POST', '/customers', { phone, name: 'Meera Wa' });
@@ -79,5 +84,6 @@ try {
     /^\*.+\*$/.test(estLines[0]) && estLines.some(l => /: ₹[\d,]+\.\d\d$/.test(l)) && estLines.some(l => /^Estimated total: ₹[\d,]+\.\d\d \(incl\. all taxes\)$/.test(l)), est?.text);
 } finally {
   await browser.close();
+  await service.close();
 }
 finish();
