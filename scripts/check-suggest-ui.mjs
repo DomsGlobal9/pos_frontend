@@ -85,9 +85,9 @@ try {
   ok("no bill: Nothing matches 'zzzq'", true);
   ok('nothing runs off the screen', !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
 
-  // ---- on a phone, by touch alone (owner, 7 Dec: "the pos should work on mobiles") -----------------------
-  console.log('\non a phone, by touch alone');
-  const phoneCtx = await browser.newContext({ viewport: { width: 360, height: 780 }, hasTouch: true, isMobile: true });
+  // ---- on a 7-inch tablet, by touch alone (phones do not run the POS since 7 Dec; tablets bill by tap) --------
+  console.log('\non a 7-inch tablet, by touch alone');
+  const phoneCtx = await browser.newContext({ viewport: { width: 600, height: 960 }, hasTouch: true, isMobile: true });
   const mob = await phoneCtx.newPage();
   const wide = () => mob.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
   await signIn(mob, 'cashier', '/sell');
@@ -95,7 +95,7 @@ try {
   await mob.getByLabel('Find an item').fill(`suggest${run.toLowerCase()}`);
   const mobItems = mob.getByRole('listbox', { name: 'Matches' });
   await mobItems.waitFor({ timeout: 10_000 });
-  ok('item suggestions fit a 360px phone', !(await wide()));
+  ok('item suggestions fit a 600px tablet', !(await wide()));
   await mobItems.getByRole('option').nth(4).getByRole('button').tap();
   await mob.getByText(`Suggest${run} saree 4`).first().waitFor({ timeout: 10_000 });
   ok('a tap on a suggestion adds it to the bill', true);
@@ -104,7 +104,7 @@ try {
   await mob.getByLabel('Customer phone number').fill(digits.slice(2, 7));
   const mobPeople = mob.getByRole('listbox', { name: 'Matching customers' });
   await mobPeople.waitFor({ timeout: 10_000 });
-  ok('customer suggestions fit the phone', !(await wide()));
+  ok('customer suggestions fit the tablet', !(await wide()));
   await mobPeople.getByRole('button', { name: new RegExp(`Suggest ${run}`) }).tap();
   await mob.getByRole('button', { name: /^Use Suggest/ }).tap();
   await mob.getByText(`Suggest ${run}`).first().waitFor({ timeout: 10_000 });
@@ -113,16 +113,20 @@ try {
   await mob.goto(`${WEB}/bills`, { waitUntil: 'networkidle' });
   await mob.getByLabel('Find a bill').fill(digits.slice(4, 9));
   await mob.getByText(sale.invoiceNo).waitFor({ timeout: 10_000 });
-  ok('bill search fits the phone', !(await wide()));
+  ok('bill search fits the tablet', !(await wide()));
   await mob.getByText(sale.invoiceNo).first().tap();
   await mob.waitForURL(/\/bills\/[0-9a-f-]+/, { timeout: 10_000 });
   ok('a tap on the bill opens it, ready for a return', true);
-  await mob.setViewportSize({ width: 320, height: 700 });
-  await mob.goto(`${WEB}/bills`, { waitUntil: 'networkidle' });
-  await mob.getByLabel('Find a bill').fill('zzzq');
-  await mob.getByText("Nothing matches 'zzzq'").waitFor({ timeout: 10_000 });
-  ok("at 320px too: the Nothing matches line fits", !(await wide()));
   await phoneCtx.close();
+  // A narrow computer window (no touch) is not a phone: the layout still holds at 320px.
+  const narrow = await browser.newPage({ viewport: { width: 320, height: 700 } });
+  await signIn(narrow, 'cashier', '/bills');
+  const mobNarrow = narrow;
+  await mobNarrow.goto(`${WEB}/bills`, { waitUntil: 'networkidle' });
+  await mobNarrow.getByLabel('Find a bill').fill('zzzq');
+  await mobNarrow.getByText("Nothing matches 'zzzq'").waitFor({ timeout: 10_000 });
+  ok("a 320px window: the Nothing matches line fits", !(await mobNarrow.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+  await narrow.close();
 } catch (error) {
   ok('the run finished', false, error.stack);
 } finally {

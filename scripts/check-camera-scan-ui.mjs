@@ -15,7 +15,8 @@ console.log('\ncheck-camera-scan-ui\n');
 const cam = await chromium.launch({ channel: 'chrome', headless: true,
   args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-video-capture=${Y4M}`] });
 try {
-  const ctx = await cam.newContext({ viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true });
+  // An Android tablet (800x1280): the POS does not run on phones (7 Dec), and the camera is a tablet's scanner.
+  const ctx = await cam.newContext({ viewport: { width: 800, height: 1280 }, isMobile: true, hasTouch: true });
   await ctx.grantPermissions(['camera'], { origin: WEB });
   const phone = await ctx.newPage();
   await signIn(phone, 'cashier', '/sell');

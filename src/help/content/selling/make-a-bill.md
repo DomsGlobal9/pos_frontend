@@ -30,7 +30,7 @@ take off one cut. The bill and the receipt show the same. A return takes cloth b
 all that is left of it.
 
 :::tip No scanner?
-Tap the camera button (**Scan with camera**) to scan a tag with a phone or tablet camera.
+Tap the camera button (**Scan with camera**) to scan a tag with a tablet's camera.
 :::
 
 ## 2. Add the customer (if they want)

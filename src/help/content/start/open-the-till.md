@@ -8,6 +8,7 @@ keywords: sign in login sign out log out logout open till pin password switch wh
 
 The till has two locks:
 
+- **Where it runs:** the counter computer or a tablet. The POS does not open on phones; billing is done at the counter. A customer's bill link still opens on any phone.
 - **The counter** is opened once, by the owner or a manager, with their email or phone and password. It
   stays open on that computer or tablet until someone closes it.
 - **The person** takes the till with their own 4-digit PIN. Every bill, drawer count and approval carries
@@ -32,7 +33,7 @@ The screen now says **Who's at the till?** with everyone's name.
 
 ## 3. Hand over to the next person
 
-Tap **Sign out** next to your name at the top (on a phone, the door icon), or **More → Sign out**. The next person taps their name and types their PIN. A bill
+Tap **Sign out** next to your name at the top (on a tablet held upright, the door icon), or **More → Sign out**. The next person taps their name and types their PIN. A bill
 that was being made stays on the screen exactly as it was.
 
 ## Close the till on this device

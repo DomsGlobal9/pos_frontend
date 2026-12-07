@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import AppShell from './AppShell.jsx'
+import PhoneGate from './components/PhoneGate.jsx'
 import AskHost from './components/Ask.jsx'
 import PageLoading from './components/PageLoading.jsx'
 import { lazyPage, warmUp } from './lib/lazyPage.js'
@@ -82,9 +83,9 @@ const page = (el) => <Suspense fallback={<PageLoading />}>{el}</Suspense>
 /**
  * Routes. Every path here is a screen registered in docs/product/FLOWS.md.
  *
- * The narrow-screen notice that used to live in this file is GONE -- CHG-001 retires the rule that
- * hid selling below 768 px. Phone, tablet and desktop are all first-class now, and the shell
- * adapts rather than refusing.
+ * The narrow-screen notice that used to live in this file went with CHG-001. Phones are turned away again since
+ * 7 Dec 2026 (owner: billing is done at the counter), by PhoneGate around the till -- by the SCREEN's size and
+ * touch, not the window's, so tablets and narrow computer windows keep the adaptive layouts below.
  */
 const router = createBrowserRouter([
   // The customer's digital receipt, outside the till: no navigation, no sign-in. POS-RCPT-009.
@@ -107,7 +108,7 @@ const router = createBrowserRouter([
   },
   {
     path: '/',
-    element: <AppShell />, errorElement: <ScreenProblem />,
+    element: <PhoneGate><AppShell /></PhoneGate>, errorElement: <ScreenProblem />,
     children: [
       { index: true, element: <Home /> },
       { path: 'sell', element: <Till /> },

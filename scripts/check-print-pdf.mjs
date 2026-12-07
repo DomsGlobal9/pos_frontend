@@ -68,7 +68,8 @@ try {
   ok('without a sign-in, the bill PDF is refused', nobody.status === 401, String(nobody.status));
 
   // ---------------------------------------------------------------- printing, laptop and phone
-  for (const [w, h, label] of [[1366, 900, 'laptop'], [375, 812, 'phone']]) {
+  // A phone no longer runs the POS (7 Dec): the small case is a 7-inch tablet.
+  for (const [w, h, label] of [[1366, 900, 'laptop'], [600, 960, 'small tablet']]) {
     console.log(`\nprinting a bill, ${label}`);
     const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: w < 768, hasTouch: w < 768 });
     await page.addInitScript(() => { window.print = () => { window.__printed = (window.__printed ?? 0) + 1 } });
@@ -132,7 +133,7 @@ try {
   // ---------------------------------------------------------------- credit note
   console.log('\nthe credit note');
   {
-    const page = await browser.newPage({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 600, height: 960 }, isMobile: true, hasTouch: true });
     await signIn(page, 'owner', `/returns/${note.id}`);
     await page.locator('.receipt').waitFor();
     await page.emulateMedia({ media: 'print' });

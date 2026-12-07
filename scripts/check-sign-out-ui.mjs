@@ -8,19 +8,20 @@ const SHOTS = process.argv[2] ?? null;
 console.log('\ncheck-sign-out-ui\n');
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 try {
-  for (const [name, opts] of [['desk', { viewport: { width: 1366, height: 900 } }], ['narrow desk', { viewport: { width: 1024, height: 768 } }], ['phone', { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }]]) {
+  for (const [name, opts] of [['desk', { viewport: { width: 1366, height: 900 } }], ['narrow desk', { viewport: { width: 1024, height: 768 } }], ['small tablet', { viewport: { width: 600, height: 960 }, hasTouch: true, isMobile: true }]]) {
     const ctx = await browser.newContext(opts);
     const page = await ctx.newPage();
     await signIn(page, 'cashier', '/more');
     // 25 Nov: its own place -- the foot of the side bar on a computer, the top bar's corner on a phone; never beside the name.
-    const where = name === 'phone' ? page.locator('header') : page.getByRole('navigation', { name: 'Main' });
+    const small = opts.viewport.width < 768; // the compact layout: phones are gone (7 Dec), small tablets keep it
+    const where = small ? page.locator('header') : page.getByRole('navigation', { name: 'Main' });
     const head = where.getByRole('button', { name: /^Sign out/ });
     await head.waitFor({ timeout: 15000 });
-    ok(`${name}: Sign out has its own place (${name === 'phone' ? 'top bar corner' : 'foot of the side bar'})`, await head.isVisible());
+    ok(`${name}: Sign out has its own place (${small ? 'top bar corner' : 'foot of the side bar'})`, await head.isVisible());
     const nameBox = await page.locator('header').getByText(/cashier/i).first().boundingBox();
     const btnBox = await head.boundingBox();
     ok(`${name}: ...well apart from the person's name`, !nameBox || !btnBox || Math.abs(btnBox.x - (nameBox.x + nameBox.width)) > 40, JSON.stringify({ nameBox, btnBox }));
-    if (name !== 'phone') ok(`${name}: ...with the words "Sign out"`, (await head.innerText()).includes('Sign out'));
+    if (!small) ok(`${name}: ...with the words "Sign out"`, (await head.innerText()).includes('Sign out'));
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/signout-${name.replace(' ', '-')}-nav.png` });
     const sec = page.getByRole('region', { name: 'Sign out' });
     await sec.waitFor({ timeout: 10000 });
