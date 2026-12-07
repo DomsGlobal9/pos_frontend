@@ -4,12 +4,23 @@
  * phone, reads the barcode inside the box fast, adds the item and STAYS OPEN for the next one, does not add the
  * same tag twice while it is held there, and Done closes it.
  *
- *     node scripts/check-camera-scan-ui.mjs <tag.y4m> [screenshot-folder]
+ *     node scripts/check-camera-scan-ui.mjs [tag.y4m] [screenshot-folder]
+ *
+ * 8 Dec: with no video named, the check draws its own price tag (make-barcode-video.py ... tag) and deletes it
+ * after. It used to need one made by hand; run without it, Chrome's camera showed its test pattern, nothing was
+ * ever read, and the check failed in a way that looked like a slow scanner.
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
 import { WEB, signIn, ok, finish } from './lib/pos.mjs';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
-const Y4M = process.argv[2];
+const made = process.argv[2] ? null : path.join(os.tmpdir(), `price-tag-${Date.now()}.y4m`);
+// 8901234500033: the cotton saree's barcode in the dev shop (verify-phase10-ui and verify-sell-ui scan it too).
+if (made) execFileSync('python', ['scripts/make-barcode-video.py', '8901234500033', made, 'tag'], { stdio: 'ignore' });
+const Y4M = process.argv[2] ?? made;
 const SHOTS = process.argv[3] ?? null;
 console.log('\ncheck-camera-scan-ui\n');
 const cam = await chromium.launch({ channel: 'chrome', headless: true,
@@ -54,4 +65,4 @@ try {
   ok('the camera is let go when it closes', await phone.evaluate(() => !document.querySelector('video')));
   await ctx.close();
 } catch (e) { ok('the run finished', false, e.stack); }
-finally { await cam.close(); finish(); }
+finally { await cam.close(); if (made) fs.rmSync(made, { force: true }); finish(); }
