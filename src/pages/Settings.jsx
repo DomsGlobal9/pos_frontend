@@ -29,11 +29,20 @@ export default function Settings() {
   const connected = shop?.inventoryConnected === true
   const [busyGst, setBusyGst] = useState(false)
 
+  /*
+   * What was just saved, into the till's own copy of the shop at once (8 Dec). Only asking the server again left
+   * the screen showing the OLD answer until it replied: on a slow line the owner pressed Save, read "Saved", and
+   * saw their change undone for a second or two -- the payment-methods check caught it under load. The refetch
+   * still follows, so whatever the server made of it has the last word.
+   */
+  const remember = (patch) => queryClient.setQueryData(['shop'], old => (old?.shop ? { ...old, shop: { ...old.shop, ...patch } } : old))
+
   async function saveGst(value) {
     if (value === registration) return
     setBusyGst(true)
     try {
       await setShopGst(value)
+      remember({ gstRegistration: value })
       toast.success('Saved. Bills from now on follow it; bills already given out stay as they were.')
       queryClient.invalidateQueries({ queryKey: ['shop'] })
     } catch (err) {
@@ -75,6 +84,7 @@ export default function Settings() {
     setBusyPay(true)
     try {
       await setShopPaymentMethods(chosen)
+      remember({ enabledPaymentMethods: [...chosen] })
       toast.success('Saved. The payment screen offers only these.')
       queryClient.invalidateQueries({ queryKey: ['shop'] })
       setPay(null)
@@ -89,6 +99,7 @@ export default function Settings() {
     setBusy(true)
     try {
       await setShopUpi(value)
+      remember({ upiId: value })
       toast.success(value ? 'Saved. The payment screen will show a QR for UPI.' : 'Removed. No QR will be shown.')
       queryClient.invalidateQueries({ queryKey: ['shop'] })
       if (!value) setUpi('')

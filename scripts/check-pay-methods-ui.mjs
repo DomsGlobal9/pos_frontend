@@ -2,6 +2,9 @@
  * check-pay-methods-ui -- the owner switches ways to pay on and off in Settings (found 9 Oct: there was no
  * screen, they were fixed at setup), the payment screen follows, and a cashier can only look.
  *
+ * 8 Dec: on a slow line Save said "Saved" while the boxes still showed the OLD choice until the shop came back
+ * from the server -- this check failed only under load. Now asked with the server's answer held back 2 seconds.
+ *
  *     node scripts/check-pay-methods-ui.mjs
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
@@ -42,6 +45,26 @@ try {
   await box().getByRole('button', { name: 'Save' }).click();
   await page.getByText('Saved. The payment screen offers only these.').waitFor();
   ok('card back on', await card().isChecked());
+
+  // A slow line: the shop's settings come back 2 seconds late. What was saved shows the moment Save says so.
+  await page.route(/\/api\/v1\/shop(\?|$)/, async r => { if (r.request().method() === 'GET') await new Promise(res => setTimeout(res, 2000)); return r.continue(); });
+  // Waits for the save itself, not the words: the last "Saved." is still on screen and would answer at once.
+  const saveNow = async () => {
+    const done = page.waitForResponse(r => r.url().includes('/shop/payment-methods') && r.request().method() === 'PUT');
+    await box().getByRole('button', { name: 'Save' }).click();
+    await done;
+    await page.waitForTimeout(150);   // the screen's own next step; the shop is still 2 seconds away
+  };
+  await card().uncheck();
+  await saveNow();
+  ok('slow line: card shows off the moment it is saved off, not the old answer', !(await card().isChecked()));
+  await page.waitForTimeout(2500);
+  await card().check();
+  await saveNow();
+  ok('slow line: and on the moment it is saved on', await card().isChecked());
+  await page.waitForTimeout(2500);
+  ok('...and still on once the server has answered', await card().isChecked());
+  await page.unroute(/\/api\/v1\/shop(\?|$)/);
 
   await signIn(page, 'cashier', '/settings');
   await box().waitFor();
