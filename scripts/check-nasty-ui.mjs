@@ -116,7 +116,7 @@ try {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Back' }).click().catch(() => {});
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: /discount/i }).click();
+  await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: /discount/i }).click();
   await page.locator('.ask-panel input').fill('100');
   await page.locator('.ask-panel input').press('Enter');
   await page.getByRole('button', { name: 'Add customer' }).click();
@@ -126,7 +126,7 @@ try {
   await page.waitForTimeout(500);
   await page.reload({ waitUntil: 'networkidle' });
   const kept = await page.locator('body').innerText();
-  ok('a reload keeps the discount and the customer on the bill, not only the lines', kept.includes('Discount −₹100') && kept.includes('Meenakshi'), kept.slice(0, 300));
+  ok('a reload keeps the discount and the customer on the bill, not only the lines', /Discount\s*−₹100\b/.test(kept) && kept.includes('Meenakshi'), kept.slice(0, 300));
 
   // The browser's Back button while the payment panel is open.
   await page.getByRole('button', { name: 'Take payment' }).click();
@@ -153,12 +153,12 @@ try {
 
   // A discount bigger than the bill, typed in the till's own box.
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: /discount/i }).click();
+  await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: /discount/i }).click();
   await page.locator('.ask-panel input').fill('999999');
   await page.locator('.ask-panel input').press('Enter');
   await page.waitForTimeout(500);
   const t = await page.locator('body').innerText();
-  ok('a discount bigger than the bill never makes the total negative', !/[-−]₹|₹[-−]/.test(t.split('TOTAL')[1]?.slice(0, 30) ?? ''), t.split('TOTAL')[1]?.slice(0, 40));
+  ok('a discount bigger than the bill never makes the total negative', !/[-−]/.test(await page.locator('[data-till-total]').first().innerText()), await page.locator('[data-till-total]').first().innerText());
 
   // That bill now comes to nothing: it can still be completed, with nothing to pay (it was a dead end).
   const beforeFree = newest();

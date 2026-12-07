@@ -349,7 +349,7 @@ const SCENES = {
     await clearBill(page);
     await scan(page, 'COT-011');
     await page.getByRole('button', { name: 'More', exact: true }).click();
-    await page.getByRole('button', { name: 'Discount' }).click();
+    await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: 'Discount' }).click();
     const box = page.getByRole('dialog').last();
     await box.locator('input').first().fill('10%');
     await mark(page, [[1, box.locator('input').first()]]);

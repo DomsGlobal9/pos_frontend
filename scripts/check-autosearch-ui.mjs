@@ -87,7 +87,7 @@ try {
 
   // 8. a very long paste does not freeze or add
   await box().fill('x'.repeat(5000)); await page.waitForTimeout(1200);
-  ok('a 5,000-character paste adds nothing and the till still answers', (await page.locator('body').innerText()).includes('TOTAL'));
+  ok('a 5,000-character paste adds nothing and the till still answers', (await page.locator('[data-till-total]').count()) === 1);
 } finally {
   await browser.close();
 }

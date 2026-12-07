@@ -62,7 +62,7 @@ await page.goto(`${WEB}/sell`, { waitUntil: 'networkidle' });
 ok('the till says so, in words, and still lets you sell', (await text()).includes(`No shift open on ${counter.name}. Cash taken now won't count in any drawer.`)
   && await page.getByLabel('Find an item').isEnabled());
 await page.goto(`${WEB}/`, { waitUntil: 'networkidle' });
-ok('Home says no shift is open', (await text()).includes('No shift open. Open one before taking cash'));
+ok('Home says no shift is open, and offers to open one', (await text()).includes('No shift open') && (await page.getByRole('link', { name: /No shift open.*Open shift/ }).count()) === 1);
 
 // ============================================================================================
 console.log('\nopening, cash in, cash out');

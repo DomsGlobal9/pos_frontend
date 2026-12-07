@@ -2,6 +2,17 @@ import { rupees } from '../lib/api.js'
 import { lineTotal, unitPrice, offerOn } from '../lib/basket.js'
 import { isMeasured, qtyText, stepOf, perUnitPaise } from '../lib/units.js'
 
+/* "This bill" and how much is on it (8 Dec): the basket is a card with a name, like every list on the other screens. */
+function Head({ lines, s }) {
+  const items = lines.reduce((sum, l) => sum + (isMeasured(l.unit) ? 1 : l.qty), 0)
+  return (
+    <div style={s.basketHead}>
+      <h2 style={s.basketTitle}>This bill</h2>
+      <span style={s.muted}>{lines.length} {lines.length === 1 ? 'line' : 'lines'} · {items} {items === 1 ? 'item' : 'items'}</span>
+    </div>
+  )
+}
+
 /*
  * The bill's lines on the Sell screen (lifted out of Till.jsx, engineering audit 7 Dec 2026; markup unchanged).
  * On a tablet the basket is a list of cards, one per line -- a five-column table squeezed narrow scrolls sideways
@@ -12,7 +23,9 @@ export default function TillBasket({ lines, stacked, offers, setQty, overridePri
   if (lines.length === 0) return null
   if (stacked) {
     return (
-      <ul style={s.lineList} className="card-list">
+      <section style={s.basket}>
+      <Head lines={lines} s={s} />
+      <ul style={s.lineList} className="till-lines">
         {lines.map(line => (
           <li key={line.id} style={s.lineRow}>
             <div style={s.lineTop}>
@@ -43,10 +56,12 @@ export default function TillBasket({ lines, stacked, offers, setQty, overridePri
           </li>
         ))}
       </ul>
+      </section>
     )
   }
   return (
-    <div style={s.basket}>
+    <section style={s.basket}>
+    <Head lines={lines} s={s} />
     <table style={s.table}>
       <thead>
         <tr>
@@ -61,7 +76,7 @@ export default function TillBasket({ lines, stacked, offers, setQty, overridePri
         {lines.map(line => (
           <tr key={line.id}>
             <td style={s.td}>
-              {line.name}
+              <div style={s.lineName}>{line.name}</div>
               <div style={s.muted}>
                 {[line.colour, line.size].filter(Boolean).join(', ')}
                 {line.colour || line.size ? ' · ' : ''}{line.code}
@@ -97,6 +112,6 @@ export default function TillBasket({ lines, stacked, offers, setQty, overridePri
         ))}
       </tbody>
     </table>
-    </div>
+    </section>
   )
 }

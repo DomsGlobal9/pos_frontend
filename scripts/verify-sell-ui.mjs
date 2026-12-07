@@ -127,12 +127,12 @@ try {
   await scan('BLO-101');
   answers.push('x7');
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: 'Discount' }).click();
+  await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: 'Discount' }).click();
   await page.getByText('That is not an amount.').waitFor();
   ok('a discount that is not an amount: said', true);
   answers.push('5%');
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: 'Discount' }).click();
+  await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: 'Discount' }).click();
   await page.waitForTimeout(300);
   await pay();
   const k5 = await basketKey();
@@ -144,7 +144,7 @@ try {
   await scan('BLO-101');
   answers.push('25%');
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: 'Discount' }).click();
+  await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: 'Discount' }).click();
   await pay();
   await page.getByRole('button', { name: 'Complete sale' }).click();
   await page.getByRole('dialog', { name: 'Manager approval' }).waitFor();
@@ -271,9 +271,9 @@ try {
   await scan('COT-010');
   await pay();
   await page.getByLabel('Cash handed over').fill('2000');
-  ok('cash handed over: the change is shown', /Change\s*₹701/.test(await text()));
+  ok('cash handed over: the change is shown', /Give back\s*₹701/.test(await text()));
   await page.getByLabel('Cash handed over').fill('₹ 2,000');
-  ok('...also when written "₹ 2,000" (3 Dec: a comma or the sign read as nothing typed)', /Change\s*₹701/.test(await text()));
+  ok('...also when written "₹ 2,000" (3 Dec: a comma or the sign read as nothing typed)', /Give back\s*₹701/.test(await text()));
   await page.getByLabel('Cash handed over').fill('500');
   ok('handed over less than the bill: Complete is off, said why', /That is less than the amount being paid/.test(await text()) && await page.getByRole('button', { name: 'Complete sale' }).isDisabled());
   await page.getByRole('button', { name: 'Exact' }).click();

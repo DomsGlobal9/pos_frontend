@@ -115,7 +115,7 @@ for (const [size, viewport] of SIZES) {
 
   // Typed questions: money off, a coupon.
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: /^(Change discount|Discount)$/ }).click();
+  await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: /^(Change discount|Discount)$/ }).click();
   await fits(page, `${size} · Money off the whole bill`, 'Money off the whole bill');
   await close(page);
   await page.getByRole('button', { name: 'More', exact: true }).click();

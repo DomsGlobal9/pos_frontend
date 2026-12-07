@@ -1,6 +1,6 @@
 import { HEADING, COMPOSITION_DECLARATION, kindOf, stateOf } from '../lib/gst.js'
 import { usePageFit } from '../lib/printPage.js'
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import QRCode from 'qrcode'
@@ -12,6 +12,7 @@ import { newOnceKey } from '../lib/basket.js'
 import { qtyText, perUnitPaise, unitOfLine } from '../lib/units.js'
 import { waLink } from '../lib/whatsapp.js'
 import { checkIn, paperWidthMm } from '../lib/device.js'
+import Kbd from './Kbd.jsx'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
 
@@ -144,6 +145,24 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
     }
   }
 
+  /*
+   * Ctrl+P (8 Dec) goes through Print, not past it. The browser's own Ctrl+P printed the page without counting
+   * the copy, so a second paper came out looking like an original -- the very thing DUPLICATE is there to stop.
+   */
+  const printNow = useRef(print)
+  printNow.current = print
+  useEffect(() => {
+    if (publicView) return
+    const onKey = (event) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'p') {
+        event.preventDefault()
+        printNow.current()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [publicView])
+
   // Before the first press, fall back to what the bill already knows: opening a bill that has been
   // printed twice should not look like a fresh original.
   const isDuplicate = (copyNumber ?? (sale.printCount ?? 0) + 1) > 1
@@ -182,9 +201,10 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
 
   const tools = (
     <>
-      <button onClick={print} disabled={printing}>
+      <button onClick={print} disabled={printing} aria-keyshortcuts={publicView ? undefined : 'Control+P'}>
         <Printer size={17} aria-hidden="true" />
         {printing ? 'Preparing…' : publicView ? 'Print' : (sale.printCount ?? 0) > 0 ? 'Print again' : 'Print'}
+        {!publicView && !printing && <Kbd>Ctrl+P</Kbd>}
       </button>
       <a href={pdfHref ?? `${API_BASE}/bills/${sale.id}/receipt.pdf`} target="_blank" rel="noreferrer" className="btn-like"
         onClick={pdfHref ? undefined : (e) => openPdf(e, sale.id)}>
@@ -216,7 +236,7 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
           </a>
         )
       )}
-      {onDone && <button className="dv-next" onClick={onDone}>Next sale</button>}
+      {onDone && <button className="dv-next" onClick={onDone} aria-keyshortcuts="Enter">Next sale<Kbd tone="on-dark">Enter</Kbd></button>}
     </>
   )
 

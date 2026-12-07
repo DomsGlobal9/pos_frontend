@@ -47,7 +47,7 @@ try {
   await page.getByText('offer −₹129.90').first().waitFor({ timeout: 5000 });
   ok('a scanned line shows its offer, from the quote', true);
   ok('the total is after offers, rounded to the rupee', (await text()).includes('₹1,169'));
-  ok('and the panel says what the offers came to', (await text()).includes('Offers −₹129.90'));
+  ok('and the panel says what the offers came to', /Offers\s*−₹129\.90/.test(await text()));
   ok('the till asked with ids and quantities, never prices', asked.length >= 1 && asked[0].lines[0].qty === 1 && !('pricePaise' in asked[0].lines[0]) && !('lineTotalPaise' in asked[0].lines[0]), JSON.stringify(asked[0]));
 
   await page.getByRole('button', { name: 'One more' }).first().click();
@@ -57,7 +57,7 @@ try {
   // 14 Oct, owner's decision (Inventory's rule): a percent comes off what the offers left.
   // 2 × ₹1,299 = ₹2,598, offers −₹259.80, left ₹2,338.20: 10% is ₹233.82, not ₹259.80.
   await page.getByRole('button', { name: 'More', exact: true }).click();
-  await page.getByRole('button', { name: 'Discount' }).click();
+  await page.getByRole('dialog', { name: 'More actions' }).getByRole('button', { name: 'Discount' }).click();
   ok('the discount box says what a percent is of: what is left after offers', (await page.locator('.ask-panel').innerText()).includes('10% of ₹2,338.20 (after offers)'), await page.locator('.ask-panel').innerText());
   await page.locator('.ask-panel input').fill('10%');
   await page.locator('.ask-panel input').press('Enter');

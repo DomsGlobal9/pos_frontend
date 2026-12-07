@@ -21,7 +21,8 @@ import TillBasket from '../components/TillBasket.jsx'
 import TillTotal from '../components/TillTotal.jsx'
 import TillMore from '../components/TillMore.jsx'
 import TillWho from '../components/TillWho.jsx'
-import { Search, ScanBarcode, Camera } from 'lucide-react'
+import { Search, ScanBarcode, Camera, Percent, PauseCircle } from 'lucide-react'
+import Kbd from '../components/Kbd.jsx'
 // Loaded only when the camera is opened: the barcode reader is large, and the sell screen's own
 // load is on the path of every sale.
 const CameraScan = lazy(() => import('../components/CameraScan.jsx'))
@@ -301,6 +302,9 @@ export default function Till() {
    * KEYS FOR A COUNTER WITH A KEYBOARD (15 Oct). Function keys, because a barcode scanner types into
    * the search box and letters there are a search. Never while a popup is open: a key must not act
    * behind a question or the payment box. F5, F6, F7, F11 and F12 stay the browser's.
+   *
+   * F10 (8 Dec): bring back a parked bill. Other tills keep "hold" and "recall" on neighbouring keys, and F10 was
+   * the free one next to F9 park. Every key is also printed on its button, where there is a keyboard.
    */
   const keys = useRef(null)
   keys.current = (e) => {
@@ -311,7 +315,8 @@ export default function Till() {
       F3: () => refocusSelected(),
       F4: !customer && (() => setAskingCustomer(true)),
       F8: has && (() => askDiscount()),
-      F9: has && (() => parkCurrent())
+      F9: has && (() => parkCurrent()),
+      F10: () => setShowHeld(true)
     }[e.key]
     if (act === undefined) return
     e.preventDefault()
@@ -558,7 +563,7 @@ export default function Till() {
 
   return (
     <div style={s.page}>
-      <main style={{ ...s.body, ...(stacked ? s.bodyStacked : s.bodySplit) }}>
+      <main style={{ ...s.body, ...(stacked ? s.bodyStacked : s.bodySplit) }} className={stacked ? undefined : 'till-split'}>
         <section style={s.left}>
           <ShiftBar counter={shop?.counters?.[0]} />
           <form onSubmit={find} style={s.searchWrap}>
@@ -576,8 +581,10 @@ export default function Till() {
               placeholder="Scan a barcode, or type a code or name"
               aria-label="Find an item"
               className="wide-input"
-              style={{ ...s.search, ...(canCamera ? { paddingRight: 60 } : null) }}
+              style={{ ...s.search, paddingRight: (canCamera ? 60 : 14) + (stacked ? 0 : 34) }}
+              aria-keyshortcuts="F3"
             />
+            {!stacked && <span style={{ ...s.searchKey, right: canCamera ? 62 : 14 }}><Kbd>F3</Kbd></span>}
             {canCamera && (
               <button type="button" style={s.cameraBtn} onClick={() => setScanning(true)} aria-label="Scan with camera">
                 <Camera size={20} />
@@ -658,21 +665,33 @@ export default function Till() {
             <TillTotal totals={totals} quote={quote} lines={lines} stacked={stacked} s={s} />
           </div>
 
-          <div style={stacked ? { display: 'grid', gap: 8, alignSelf: 'end' } : { display: 'grid', gap: 8 }} className={stacked ? 'till-actions' : undefined}>
+          <div style={stacked ? s.actsStacked : s.acts} className={stacked ? 'till-actions' : undefined}>
             {/*
-              * ONE primary action, and everything else behind More. On a phone this panel is a
-              * single bar under the basket, and five secondary buttons round "Take payment" is the
-              * opposite of MASTER's one-obvious-action rule.
+              * ONE primary action. At the counter (8 Dec, owner) the two things done most often beside it --
+              * a discount and parking the bill -- sit in a quiet row above it with their keys; everything else
+              * stays behind More. On a tablet the bar under the bill keeps just More and Take payment.
               */}
-            <button onClick={() => setShowMore(true)}>More</button>
+            {stacked
+              ? <button onClick={() => setShowMore(true)} style={s.moreBtn}>More</button>
+              : (
+                <div style={s.actRow}>
+                  <button style={s.actBtn} onClick={askDiscount} disabled={lines.length === 0 || busy} aria-keyshortcuts="F8">
+                    <Percent size={15} aria-hidden="true" className="act-icon" />Discount<Kbd>F8</Kbd>
+                  </button>
+                  <button style={s.actBtn} onClick={parkCurrent} disabled={lines.length === 0 || busy} aria-keyshortcuts="F9">
+                    <PauseCircle size={15} aria-hidden="true" className="act-icon" />Park<Kbd>F9</Kbd>
+                  </button>
+                  <button style={{ ...s.actBtn, padding: '0 14px' }} onClick={() => setShowMore(true)}>More</button>
+                </div>
+              )}
             <button
               style={s.complete}
               disabled={lines.length === 0 || busy}
               onClick={() => setPaying(true)}
               aria-keyshortcuts="F2"
-              title="F2"
             >
               Take payment
+              {!stacked && <Kbd tone="on-lime">F2</Kbd>}
             </button>
           </div>
         </aside>
@@ -682,6 +701,7 @@ export default function Till() {
         <PaymentPanel
           totalPaise={totals.totalPaise}
           enabledMethods={shop?.shop?.enabledPaymentMethods}
+          subtitle={[customer && (customer.name || customer.phoneDisplay), billCount(lines)].filter(Boolean).join(' · ')}
           {...walletProps}
           upiQr={!!(shop?.inventoryConnected && shop?.shop?.upiQrEnabled)}
           upi={{ upiId: shop?.shop?.upiId, name: shop?.shop?.shopName, note: 'Bill at the counter' }}
@@ -797,12 +817,18 @@ function Left({ qty, unit }) {
   return <span style={s.muted}>{qty} left</span>
 }
 
+/** "3 lines · 4 items" -- a length bought counts as one item, as on the bill. */
+function billCount(lines) {
+  const items = lines.reduce((sum, l) => sum + (isMeasured(l.unit) ? 1 : l.qty), 0)
+  return `${lines.length} ${lines.length === 1 ? 'line' : 'lines'} · ${items} ${items === 1 ? 'item' : 'items'}`
+}
+
 const s = {
   offer: { color: 'var(--good)', fontSize: 12, fontWeight: 600 },
   page: { height: '100%', display: 'flex', flexDirection: 'column', minHeight: 0 },
   body: { flex: 1, display: 'grid', minHeight: 0 },
   // Counter: basket and totals side by side, total always in view.
-  bodySplit: { gridTemplateColumns: 'minmax(0, 1fr) 340px' },
+  bodySplit: { gridTemplateColumns: 'minmax(0, 1fr) 380px' },
   // Phone and tablet: one column, totals pinned under it.
   bodyStacked: { gridTemplateRows: 'minmax(0, 1fr) auto' },
   left: { padding: 20, overflow: 'auto', minWidth: 0, display: 'grid', gap: 14, alignContent: 'start' },
@@ -853,10 +879,27 @@ const s = {
   lineName: { fontWeight: 700, fontSize: 15 },
   lineTotal: { fontSize: 16, whiteSpace: 'nowrap' },
   lineBottom: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
-  basket: { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', padding: '4px 12px', overflowX: 'auto' },
+  basket: { background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)', padding: '0 16px 4px', overflowX: 'auto' },
+  basketHead: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12, padding: '14px 2px 8px' },
+  basketTitle: { margin: 0, fontSize: 16, fontWeight: 700 },
+  searchKey: { position: 'absolute', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none', display: 'flex' },
+  acts: { display: 'grid', gap: 10, marginTop: 'auto' },
+  actsStacked: { display: 'flex', gap: 10, alignSelf: 'end' },
+  actRow: { display: 'flex', gap: 8 },
+  actBtn: { flex: '1 1 auto', minHeight: 44, padding: '0 10px', fontSize: 14, gap: 6, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', whiteSpace: 'nowrap' },
+  moreBtn: { minHeight: 58, padding: '0 22px', borderRadius: 16 },
+  sumRows: { display: 'grid', gap: 6, fontSize: 14 },
+  sumRow: { display: 'flex', justifyContent: 'space-between', gap: 12, fontVariantNumeric: 'tabular-nums' },
+  totalCard: { background: 'var(--brand-deep)', color: '#fff', borderRadius: 16, padding: '14px 18px 16px', display: 'grid', gap: 6 },
+  totalCardLabel: { display: 'flex', justifyContent: 'space-between', gap: 12, fontSize: 13.5, color: 'rgba(255, 255, 255, 0.75)' },
+  totalCardValue: { fontSize: 42, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.05, overflowWrap: 'anywhere' },
+  totalSmall: { fontSize: 12.5, color: 'var(--ink-soft)' },
+  customerCard: { display: 'flex', alignItems: 'flex-start', gap: 12, padding: '12px 10px 12px 14px', border: '1px solid var(--line)', borderRadius: 14, width: '100%', background: 'var(--panel)' },
+  avatar: { flex: 'none', display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 999, background: 'var(--brand-tint-strong)', color: 'var(--brand-deep)', fontWeight: 800 },
+  customerAddWide: { width: '100%', justifyContent: 'center', borderRadius: 14, minHeight: 46 },
   table: { width: '100%', borderCollapse: 'collapse' },
-  th: { textAlign: 'left', fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ink-soft)', padding: '10px 8px', borderBottom: '1px solid var(--line)' },
-  thRight: { textAlign: 'right', fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: 'var(--ink-soft)', padding: '10px 8px', borderBottom: '1px solid var(--line)' },
+  th: { textAlign: 'left', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', padding: '8px', borderBottom: '1px solid var(--line)' },
+  thRight: { textAlign: 'right', fontSize: 12.5, fontWeight: 600, color: 'var(--ink-soft)', padding: '8px', borderBottom: '1px solid var(--line)' },
   td: { padding: '10px 8px', borderBottom: '1px solid var(--line)', verticalAlign: 'middle', fontWeight: 600 },
   tdRight: { padding: '10px 8px', borderBottom: '1px solid var(--line)', textAlign: 'right', verticalAlign: 'middle' },
   muted: { color: 'var(--ink-soft)', fontSize: 12.5, fontWeight: 400 },
@@ -894,7 +937,7 @@ const s = {
     fontWeight: 500, fontSize: 'inherit'
   },
   wasPrice: { fontSize: 11, color: 'var(--ink-soft)', textDecoration: 'line-through' },
-  customer: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, flexWrap: 'wrap' },
+  customer: { display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12, flexWrap: 'wrap' },
   customerChip: {
     display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 4px 4px 12px', borderRadius: 999,
     background: 'var(--brand-tint)', color: 'var(--brand-deep)'
@@ -904,13 +947,14 @@ const s = {
   keysHint: { margin: '10px 2px 0', fontSize: 12, color: 'var(--ink-soft)' },
   customerFacts: { fontSize: 12, color: 'var(--ink-soft)', marginTop: 4, flexBasis: '100%' },
   customerClear: { minHeight: 30, minWidth: 30, padding: 0, borderRadius: 999, border: 'none', boxShadow: 'none', background: 'transparent', color: 'var(--brand-deep)', display: 'grid', placeItems: 'center' },
-  servedBy: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--ink-soft)', margin: '6px 0', whiteSpace: 'nowrap' },
+  servedBy: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)', margin: '0 0 14px', whiteSpace: 'nowrap' },
   customerAdd: { minHeight: 40, padding: '0 14px', fontSize: 14, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 8, borderRadius: 999, whiteSpace: 'nowrap' },
   totalLabel: { fontSize: 12, fontWeight: 700, color: 'var(--ink-soft)', textTransform: 'uppercase', letterSpacing: '0.08em' },
   totalValue: { fontSize: 44, fontWeight: 800, lineHeight: 1.05, letterSpacing: '-0.02em' },
   complete: {
     // nowrap: "Take payment" broke over two lines on most phones (17 Nov).
-    minHeight: 58, fontSize: 17, fontWeight: 800, borderRadius: 16, whiteSpace: 'nowrap', padding: '0 18px',
+    minHeight: 58, fontSize: 18, fontWeight: 800, borderRadius: 16, whiteSpace: 'nowrap', padding: '0 22px', gap: 10,
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
     background: 'var(--brand)', color: 'var(--brand-deep)', borderColor: 'var(--brand)',
     boxShadow: '0 1px 2px rgba(22,75,30,0.15), 0 10px 24px -12px rgba(110,150,20,0.8)'
   }

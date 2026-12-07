@@ -186,7 +186,7 @@ ok('and where it went', /Spent · INV\//.test(cardText));
 ok('the exchanged bill is marked returned in her history', cardText.includes(`${silkBill.invoiceNo} · returned`));
 
 await page.goto(`${WEB}/`, { waitUntil: 'networkidle' });
-ok('Home shows returns today on their own line', /Returns today: ₹[\d,]+ \(\d+\)/.test(await text()));
+ok('Home shows returns today on their own card', /Returns today\s*₹[\d,]+\s*\d+ returns?/.test(await text()));
 
 // ============================================================================================
 console.log('\nphone, tablet, desktop');

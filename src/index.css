@@ -881,3 +881,67 @@ a.lrow:hover, a.lrow:focus-visible { background: var(--brand-tint); }
   .act-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto !important; align-items: baseline; column-gap: 20px !important; }
   .act-row .act-when { text-align: right; white-space: nowrap; }
 }
+
+/* A button's keyboard key (8 Dec). Only where there is a keyboard: gone on a touch-only screen and on paper. */
+.kbd {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 6px;
+  border-radius: 6px; border: 1px solid var(--line-strong); background: var(--panel-soft); color: var(--ink-soft);
+  font: 600 11.5px/1 Inter, system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; flex: none;
+}
+.kbd.on-lime { background: rgba(255, 255, 255, 0.55); border-color: rgba(22, 75, 30, 0.25); color: var(--brand-deep); }
+.kbd.on-dark { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.3); color: #fff; }
+@media (hover: none) and (pointer: coarse) { .kbd { display: none; } }
+@media print { .kbd { display: none !important; } }
+
+/* Home (8 Dec): what needs someone beside the latest bills; one column on a tablet. */
+.home-cols { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); gap: 16px; align-items: start; min-width: 0; }
+.home-cols > * { min-width: 0; display: grid; gap: 16px; align-content: start; }
+.home-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.home-tiles a { display: grid; justify-items: center; gap: 6px; padding: 12px 6px; border-radius: var(--radius); background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; text-align: center; min-width: 0; }
+.home-tiles a:hover, .home-tiles a:focus-visible { border-color: var(--brand-deep); background: var(--brand-tint); }
+.home-tiles a > span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; background: var(--brand-tint); color: var(--brand-deep); }
+.need-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.need-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; min-width: 0; }
+a.need-row:hover .need-title, a.need-row:focus-visible .need-title { text-decoration: underline; }
+.need-row > .need-text { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.need-title { font-weight: 700; font-size: 14.5px; }
+.need-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; }
+.new-sale { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 58px; padding: 0 26px; border-radius: 16px; text-decoration: none; background: var(--brand); color: var(--brand-deep); font-weight: 800; font-size: 18px; white-space: nowrap; box-shadow: 0 1px 2px rgba(22,75,30,0.15), 0 10px 24px -12px rgba(110,150,20,0.8); }
+.new-sale:hover { background: #9bcc24; }
+.home-new { display: none; }
+.home-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.home-stats .stat.strong > b { font-size: 28px; }
+.lrow > .nowrap { white-space: nowrap; overflow-wrap: normal; }
+.lrow > .clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+@media (max-width: 1099px) { .home-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1099px) {
+  .home-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 899px) {
+  .home-head .new-sale { display: none; }
+  .home-new { display: flex !important; width: 100%; }
+}
+@media (max-width: 520px) { .home-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* The payment window (8 Dec): ways to pay down the left of each payment on a computer; one column on a tablet. */
+.pay-method { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pay-method-note { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); }
+.pay-method[aria-pressed="true"] .pay-method-note { color: rgba(255, 255, 255, 0.8); }
+.pay-fields { display: grid; gap: 10px; min-width: 0; align-content: start; }
+@media (min-width: 820px) {
+  .pay-block { grid-template-columns: 196px minmax(0, 1fr); align-items: start; column-gap: 18px; padding: 14px !important; }
+  .pay-block > :first-child:not(.pay-methods) { grid-column: 1 / -1; }
+  .pay-methods { grid-template-columns: minmax(0, 1fr) !important; }
+  .pay-method { justify-content: flex-start; text-align: left; padding: 0 12px; }
+  .pay-method-note { margin-left: auto; }
+}
+@media (max-width: 819px) {
+  .pay-panel { width: 440px !important; }
+  .pay-method-icon, .pay-method-note { display: none; }
+}
+.till-lines > li:last-child { border-bottom: 0 !important; }
+/* A small laptop or a tablet held sideways at the counter (8 Dec): the bill keeps the room, the side panel narrows. */
+@media (max-width: 1199px) {
+  .till-split { grid-template-columns: minmax(0, 1fr) 340px !important; }
+  .till-split .act-icon { display: none; }
+}

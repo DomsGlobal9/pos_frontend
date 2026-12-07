@@ -6,6 +6,8 @@ import RazorpayQr from './RazorpayQr.jsx'
 import CardMachinePay, { cancelOnce, keepRequest } from './CardMachinePay.jsx'
 import { closeUpiQr, checkVoucher, messageFor } from '../lib/api.js'
 import toast from 'react-hot-toast'
+import { Banknote, QrCode, CreditCard, Wallet, Star, Landmark, FileText, Gift } from 'lucide-react'
+import Kbd from './Kbd.jsx'
 
 /**
  * WF-PAY-01. POS-PAY-001..010.
@@ -36,6 +38,7 @@ const LABELS = { CASH: 'Cash', UPI: 'UPI', CARD: 'Card', CREDIT: 'Store credit',
 // Counted only when the bank says so (10 Oct): always waits under Payment checks, never "confirmed" here.
 const CLEARS_LATER = ['BANK_TRANSFER', 'CHEQUE']
 const NEEDS_REFERENCE = ['UPI', 'CARD']
+const ICONS = { CASH: Banknote, UPI: QrCode, CARD: CreditCard, CREDIT: Wallet, POINTS: Star, BANK_TRANSFER: Landmark, CHEQUE: FileText, VOUCHER: Gift }
 
 const COPY = {
   EXACT: { heading: 'To pay', confirm: 'Complete sale', remaining: 'Still to pay' },
@@ -47,7 +50,7 @@ const COPY = {
 // Credit and advance take the same rules: whatever is paid now, nothing included, up to the bill.
 const advanceLike = (mode) => mode === 'ADVANCE' || mode === 'CREDIT'
 
-export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onConfirm, mode = 'EXACT', creditPaise = 0, heading, confirmLabel, upi, points = null, walletNote = null, upiQr = false, vouchers = false }) {
+export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onConfirm, mode = 'EXACT', creditPaise = 0, heading, confirmLabel, subtitle, upi, points = null, walletNote = null, upiQr = false, vouchers = false }) {
   // Contract §10. Points are offered only when Inventory says some can be used on THIS bill; the
   // server holds them in Inventory at Complete, so this figure is a guide and Inventory has the last word.
   const pointStep = points?.pointValuePaise ?? 100
@@ -213,12 +216,20 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
 
   return (
     <div style={s.backdrop} role="dialog" aria-label="Take payment">
-      <form style={s.panel} onSubmit={confirm}>
-        {walletNote && <p style={s.muted} role="status">{walletNote}</p>}
-        <div style={s.row}>
-          <span>{heading ?? copy.heading}</span>
+      {/*
+        * 8 Dec: on a computer the ways to pay run down the left of each payment and what to type for it sits
+        * on the right; the panel is wider so nothing needs scrolling. On a tablet it is the one narrow column
+        * it always was (pay-* rules in index.css).
+        */}
+      <form style={s.panel} className="pay-panel" onSubmit={confirm}>
+        <div style={s.head}>
+          <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>
+            <span>{heading ?? copy.heading}</span>
+            {subtitle && <span style={s.muted}>{subtitle}</span>}
+          </div>
           <b style={s.big}>{rupees(totalPaise)}</b>
         </div>
+        {walletNote && <p style={s.muted} role="status">{walletNote}</p>}
         {mode === 'ADVANCE' && (
           <p style={s.muted}>
             Take whatever they are paying now — nothing is fine too. The rest is collected when they
@@ -234,7 +245,7 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
 
         {free && <p style={s.muted}>Nothing to pay: the bill comes to ₹0. Complete it to record the pieces going out.</p>}
         {!free && rows.map((row, index) => (
-          <div key={index} style={s.block}>
+          <div key={index} style={s.block} className="pay-block">
             {rows.length > 1 && (
               <div style={s.blockHead}>
                 <span style={s.muted}>Payment {index + 1}</span>
@@ -242,12 +253,13 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
               </div>
             )}
 
-            <div style={methods.length <= 3 ? { ...s.methods, gridTemplateColumns: `repeat(${methods.length}, minmax(0, 1fr))` } : s.methods} role="group" aria-label="Payment method">
+            <div style={methods.length <= 3 ? { ...s.methods, gridTemplateColumns: `repeat(${methods.length}, minmax(0, 1fr))` } : s.methods} className="pay-methods" role="group" aria-label="Payment method">
               {methods.map(method => (
                 <button
                   key={method}
                   type="button"
                   aria-pressed={row.method === method}
+                  className="pay-method"
                   style={{ ...s.method, ...(row.method === method ? s.methodOn : null) }}
                   onClick={() => {
                     const was = toPaise(row.amount)
@@ -255,10 +267,16 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
                     update(index, { method, unconfirmed: false, reference: '', cardLast4: '', approvalCode: '', chequeNo: '', bank: '', tendered: '', ...(now !== null && now !== was ? { amount: now > 0 ? String(now / 100) : '' } : {}) })
                   }}
                 >
+                  {(() => { const Icon = ICONS[method]; return Icon ? <Icon size={18} aria-hidden="true" className="pay-method-icon" /> : null })()}
                   {LABELS[method]}
+                  {/* What the customer has to spend, beside the way to spend it. */}
+                  {method === 'CREDIT' && <span className="pay-method-note" aria-hidden="true">{rupees(creditPaise)}</span>}
+                  {method === 'POINTS' && <span className="pay-method-note" aria-hidden="true">{rupees(pointsUsable)}</span>}
                 </button>
               ))}
             </div>
+
+            <div className="pay-fields">
 
             <label style={s.label}>
               Amount
@@ -296,8 +314,8 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
                   </button>
                 </div>
                 {changeFor(row) > 0 && (
-                  <div style={{ ...s.row, ...s.change }}>
-                    <span>Change</span>
+                  <div style={{ ...s.row, ...s.change }} role="status">
+                    <span>Give back</span>
                     <b style={s.big}>{rupees(changeFor(row))}</b>
                   </div>
                 )}
@@ -450,6 +468,7 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
             )}
 
             {problems[index] && <p style={s.problem}>{problems[index]}</p>}
+            </div>
           </div>
         ))}
 
@@ -465,9 +484,10 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
         )}
 
         <div style={s.actions}>
-          <button type="button" onClick={cancel}>Back</button>
-          <button type="submit" style={s.confirm} disabled={!canComplete}>
+          <button type="button" onClick={cancel} aria-keyshortcuts="Escape" style={s.footBtn}>Back<Kbd>Esc</Kbd></button>
+          <button type="submit" style={{ ...s.confirm, ...s.footBtn }} disabled={!canComplete} aria-keyshortcuts="Enter">
             {saving ? 'Saving…' : confirmLabel ?? copy.confirm}
+            {!saving && <Kbd tone="on-dark">Enter</Kbd>}
           </button>
         </div>
       </form>
@@ -601,11 +621,13 @@ const s = {
   },
   panel: {
     background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 20, boxShadow: 'var(--shadow-lift)',
-    padding: 20, width: 430, maxWidth: '100%', maxHeight: '100%', overflow: 'auto',
+    padding: 20, width: 760, maxWidth: '100%', maxHeight: '100%', overflow: 'auto',
     display: 'grid', gap: 12, alignContent: 'start'
   },
   row: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 12 },
-  big: { fontSize: 28, fontWeight: 700 },
+  head: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingBottom: 12, borderBottom: '1px solid var(--line)' },
+  footBtn: { display: 'inline-flex', alignItems: 'center', gap: 10 },
+  big: { fontSize: 30, fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' },
   block: {
     display: 'grid', gap: 10, padding: 12, border: '1px solid var(--line)', borderRadius: 10
   },
@@ -618,7 +640,7 @@ const s = {
   label: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)' },
   // An even row of quick amounts (17 Nov): wrapped, 'Exact' sat alone on a line of its own on a phone.
   quick: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(86px, 1fr))', gap: 8 },
-  change: { borderTop: '1px solid var(--line)', paddingTop: 10 },
+  change: { alignItems: 'center', background: 'var(--good-tint)', color: 'var(--good)', borderRadius: 12, padding: '10px 16px', fontWeight: 700 },
   check: { display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' },
   checkbox: { width: 22, height: 22, minHeight: 22, marginTop: 2, flex: '0 0 auto' },
   remaining: { color: 'var(--warn)', fontWeight: 600 },

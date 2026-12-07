@@ -1,6 +1,7 @@
 import { User, UserPlus, X } from 'lucide-react'
 import { rupees } from '../lib/api.js'
 import Select from './Select.jsx'
+import Kbd from './Kbd.jsx'
 
 /*
  * Who the bill is for and who served them, on the Sell screen: the customer with what they owe or how good a
@@ -14,7 +15,35 @@ export default function TillWho({ s, stacked, customer, setCustomer, groups, ask
     {/* Above the total, because it is the thing a cashier checks last before taking
         money -- and because leaving it blank has to stay effortless. */}
     <div style={stacked ? { ...s.customer, marginBottom: 0 } : s.customer}>
-      {customer ? (<>
+      {customer && !stacked ? (
+        /* At the counter (8 Dec): the customer as a card -- who, then what they owe or how good a customer they are. */
+        <div style={s.customerCard}>
+          <span style={s.avatar} aria-hidden="true">{(customer.name || '#').trim().charAt(0).toUpperCase()}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={s.customerName}>{customer.name || customer.phoneDisplay}</div>
+            {customer.name && customer.phoneDisplay && <div style={s.muted}>{customer.phoneDisplay}</div>}
+            {groups.length > 0 && (
+              <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 4 }}>
+                {groups.slice(0, 3).map(g => <span key={g} className="chip good" style={s.groupBadge}>{g}</span>)}
+              </div>
+            )}
+            {customer.owedPaise > 0
+              ? (
+                <div style={{ ...s.customerFacts, color: 'var(--bad)' }} role="status">
+                  Owes {rupees(customer.owedPaise)}
+                  {customer.creditLimitPaise != null && ` · ${rupees(Math.max(0, customer.creditLimitPaise - customer.owedPaise))} credit left`}
+                </div>
+              )
+              : customer.visitCount > 0 && (
+                <div style={s.customerFacts}>
+                  {customer.visitCount} {customer.visitCount === 1 ? 'visit' : 'visits'} · {rupees(customer.lifetimeSpentPaise)} spent
+                  {customer.creditLimitPaise != null && ` · ${rupees(customer.creditLimitPaise)} credit allowed`}
+                </div>
+              )}
+          </div>
+          <button style={s.customerClear} onClick={() => setCustomer(null)} aria-label="Remove customer"><X size={16} /></button>
+        </div>
+      ) : customer ? (<>
         <span style={s.customerChip}>
           <User size={16} aria-hidden="true" />
           <span style={s.customerName}>{customer.name || customer.phoneDisplay}</span>
@@ -38,8 +67,9 @@ export default function TillWho({ s, stacked, customer, setCustomer, groups, ask
           </div>
         )}
       </>) : (
-        <button style={s.customerAdd} onClick={askCustomer}>
+        <button style={stacked ? s.customerAdd : { ...s.customerAdd, ...s.customerAddWide }} onClick={askCustomer} aria-keyshortcuts="F4">
           <UserPlus size={16} aria-hidden="true" /> Add customer
+          {!stacked && <Kbd>F4</Kbd>}
         </button>
       )}
     </div>

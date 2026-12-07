@@ -1,8 +1,10 @@
-import { Link, useOutletContext } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useNavigate, useOutletContext } from 'react-router-dom'
 import { useQuery } from '../lib/query.js'
-import { ScanBarcode, Receipt, Undo2, Wallet, ClipboardList, ChevronRight, Search } from 'lucide-react'
+import { ScanBarcode, Wallet, ClipboardList, ChevronRight, Search, Users, ShieldAlert } from 'lucide-react'
 import { homeSummary, rupees } from '../lib/api.js'
 import { isTouchFirst } from '../lib/useMedia.js'
+import Kbd from '../components/Kbd.jsx'
 
 /**
  * WF-HOME-01. POS-HOME-001..007.
@@ -10,174 +12,269 @@ import { isTouchFirst } from '../lib/useMedia.js'
  * What matters now, and one obvious thing to do. Not a dashboard -- MASTER.md §10 says explicitly
  * not to turn this into a BI surface, and the Class 7 rule means a first-time user should know
  * what to press without being told. So: today's takings, one big "New sale", and only the things
- * that need someone -- a drawer, an order, a return.
+ * that need someone -- a drawer, an order, a payment to check.
  *
  * The server says which sections it can answer and this renders only those, because "0 orders
  * waiting" and "there is no orders feature yet" look identical on a screen and mean opposite
  * things.
  *
- * On a wide screen the activity sits beside the rest instead of below it, so a counter PC shows the
- * whole picture without scrolling.
+ * Laid out like the other screens (8 Dec): the day's figures in a row, what needs someone beside the latest
+ * bills, which are a table with columns on a computer and two-line rows on a tablet.
  */
 export default function Home() {
   const { device } = useOutletContext() ?? {}
   const wide = device && !isTouchFirst(device)
+  const navigate = useNavigate()
   const { data, isLoading, isError } = useQuery({
     queryKey: ['home'],
     queryFn: homeSummary,
     refetchInterval: 60_000
   })
 
-  const orders = data?.orders
-  const ordersNeedLook = orders && (orders.readyToCollect + orders.overdue + orders.dueCount) > 0
+  // F2 is "the next step" everywhere at the till: here it starts a sale, on Sell it takes the payment.
+  useEffect(() => {
+    const on = (e) => {
+      if (e.key !== 'F2' || document.querySelector('[role="dialog"]')) return
+      e.preventDefault()
+      navigate('/sell')
+    }
+    window.addEventListener('keydown', on)
+    return () => window.removeEventListener('keydown', on)
+  }, [navigate])
 
-  const main = (
-    <div style={s.column}>
-      {/* The day, in one card. */}
-      <section style={s.hero}>
-        <div style={s.heroLabel}>Sold today</div>
-        <div style={s.heroValue}>{isLoading ? '—' : rupees(data?.today.salesPaise ?? 0)}</div>
-        <div style={s.heroRow}>
-          <span>{isLoading ? '—' : data?.today.billCount ?? 0} bills</span>
-          {data?.today.returnCount > 0 && (
-            <>
-              <span style={s.heroDot} aria-hidden="true" />
-              {/* Said separately from sales, never netted off silently. */}
-              <span>Returns today: {rupees(data.today.returnsPaise)} ({data.today.returnCount})</span>
-            </>
-          )}
+  const newSale = (extra) => (
+    <Link to="/sell" className={`new-sale ${extra}`} aria-keyshortcuts="F2">
+      <ScanBarcode size={22} aria-hidden="true" />
+      New sale
+      <Kbd tone="on-lime">F2</Kbd>
+    </Link>
+  )
+
+  return (
+    <div className="screen">
+      <div className="screen-head home-head">
+        <div>
+          <h1>Good {data?.greeting ?? 'day'}</h1>
+          <p className="screen-sub">{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
         </div>
-      </section>
+        {newSale('')}
+      </div>
+
+      <DayFigures data={data} isLoading={isLoading} />
 
       {isError && <p style={s.warn}>Today's figures aren't available right now. Selling still works.</p>}
 
-      {/* The one primary action. */}
-      <Link to="/sell" style={s.primary}>
-        <ScanBarcode size={22} aria-hidden="true" />
-        New sale
-      </Link>
+      {newSale('home-new')}
 
-      <div style={s.quick}>
-        <Quick to="/bills" Icon={Search} label="Find a bill" />
-        <Quick to="/orders" Icon={ClipboardList} label="Orders" />
-        <Quick to="/shift" Icon={Wallet} label="Drawer" />
+      <div className="home-cols">
+        <div>
+          <NeedsYou data={data} isLoading={isLoading} />
+
+          <nav className="home-tiles" aria-label="Go to">
+            <Tile to="/bills" Icon={Search} label="Find a bill" />
+            <Tile to="/orders" Icon={ClipboardList} label="Orders" />
+            <Tile to="/shift" Icon={Wallet} label="Drawer" />
+            <Tile to="/customers" Icon={Users} label="Customers" />
+          </nav>
+        </div>
+
+        <RecentBills data={data} isLoading={isLoading} wide={wide} />
       </div>
+    </div>
+  )
+}
 
-      {/* POS-HOME-005, POS-SHIFT-009. Which drawers are open -- loudly, one left open overnight. */}
-      {data?.shifts && (
-        <Link to="/shift" style={s.card}>
-          <span style={{ ...s.cardIcon, ...(data.shifts.open.length === 0 || data.shifts.overnight ? s.iconWarn : s.iconGood) }}>
-            <Wallet size={18} aria-hidden="true" />
-          </span>
-          <div style={s.cardBody}>
-            <div style={s.cardTitle}>Drawer</div>
-            {data.shifts.overnight > 0 && (
-              <div style={s.late}>
-                {data.shifts.overnight === 1 ? 'A shift has' : `${data.shifts.overnight} shifts have`} been open since yesterday. Close it first.
-              </div>
-            )}
-            {data.shifts.open.length === 0
-              ? <div style={s.cardText}>No shift open. Open one before taking cash →</div>
-              : data.shifts.open.filter(sh => !sh.openSinceYesterday).map(sh => (
-                <div key={sh.id} style={s.cardText}>
-                  {sh.counterName} open since {new Date(sh.openedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
-                  {sh.openedBy ? ` · ${sh.openedBy}` : ''}
-                </div>
-              ))}
-          </div>
-          <ChevronRight size={18} style={s.chev} aria-hidden="true" />
-        </Link>
-      )}
-
-      {/*
-        * POS-HOME-004. Three different reasons to look at Orders, said separately, because "5
-        * orders need attention" tells a shop owner nothing about what to DO: phone the ready ones,
-        * chase the late ones, collect what is owed.
-        */}
-      {ordersNeedLook && (
-        <Link to="/orders" style={s.card}>
-          <span style={{ ...s.cardIcon, ...s.iconBrand }}><ClipboardList size={18} aria-hidden="true" /></span>
-          <div style={s.cardBody}>
-            <div style={s.cardTitle}>Orders</div>
-            <div style={s.chips}>
-              {orders.readyToCollect > 0 && <span className="chip good">{orders.readyToCollect} ready to collect</span>}
-              {orders.overdue > 0 && <span className="chip bad">{orders.overdue} past their collection date</span>}
-              {orders.dueCount > 0 && (
-                <span className="chip warn">
-                  {orders.dueCount} {orders.dueCount === 1 ? 'customer owes' : 'orders owe'} {rupees(orders.duePaise)}
-                </span>
-              )}
-            </div>
-          </div>
-          <ChevronRight size={18} style={s.chev} aria-hidden="true" />
-        </Link>
+/** The day in four figures. Returns said on their own, never netted off sales silently. */
+function DayFigures({ data, isLoading }) {
+  const today = data?.today
+  const orders = data?.orders
+  const toCheck = data?.paymentsToCheck?.count ?? 0
+  const dash = isLoading ? '—' : null
+  return (
+    <div className="stat-row home-stats">
+      <div className="stat strong">
+        <span>Sold today</span>
+        <b>{dash ?? rupees(today?.salesPaise ?? 0)}</b>
+        <span>{dash ?? `${today?.billCount ?? 0} ${today?.billCount === 1 ? 'bill' : 'bills'}`}</span>
+      </div>
+      <div className="stat">
+        <span>Average bill</span>
+        <b>{dash ?? rupees(today?.averagePaise ?? 0)}</b>
+        <span>{dash ?? (today?.biggestPaise ? `Biggest ${rupees(today.biggestPaise)}` : 'No bills yet today')}</span>
+      </div>
+      <div className="stat">
+        <span>Returns today</span>
+        <b style={today?.returnCount > 0 ? { color: 'var(--warn)' } : undefined}>{dash ?? rupees(today?.returnsPaise ?? 0)}</b>
+        <span>{dash ?? `${today?.returnCount ?? 0} ${today?.returnCount === 1 ? 'return' : 'returns'}`}</span>
+      </div>
+      {orders ? (
+        <div className="stat">
+          <span>Owed on orders</span>
+          <b>{rupees(orders.duePaise ?? 0)}</b>
+          <span>{orders.dueCount} {orders.dueCount === 1 ? 'order' : 'orders'}</span>
+        </div>
+      ) : (
+        <div className="stat">
+          <span>Payments to check</span>
+          <b>{dash ?? toCheck}</b>
+          <span>{dash ?? (toCheck > 0 ? rupees(data.paymentsToCheck.paise) : 'All confirmed')}</span>
+        </div>
       )}
     </div>
   )
+}
 
-  const recent = (
-    <section style={s.column}>
-      <div style={s.sectionHead}>
-        <h2 style={s.heading}>Recent</h2>
+/** Only what needs someone: the drawer, orders to act on, payments not yet confirmed. */
+function NeedsYou({ data, isLoading }) {
+  const orders = data?.orders
+  const ordersNeedLook = orders && (orders.readyToCollect + orders.overdue + orders.dueCount) > 0
+  const toCheck = data?.paymentsToCheck?.count ?? 0
+  return (
+    <section className="panel" style={{ gap: 0, paddingBottom: 4 }}>
+      <h2 style={{ marginBottom: 10 }}>Needs you</h2>
+      <ul className="need-list">
+        {/* POS-HOME-005, POS-SHIFT-009. Which drawers are open -- loudly, one left open overnight. */}
+        {data?.shifts && (
+          <li>
+            <Link to="/shift" className="need-row">
+              <span className="need-icon" style={data.shifts.open.length === 0 || data.shifts.overnight ? s.iconWarn : s.iconGood}>
+                <Wallet size={19} aria-hidden="true" />
+              </span>
+              <span className="need-text">
+                {data.shifts.overnight > 0 && (
+                  <span className="need-title" style={{ color: 'var(--bad)' }}>
+                    {data.shifts.overnight === 1 ? 'A shift has' : `${data.shifts.overnight} shifts have`} been open since yesterday. Close it first.
+                  </span>
+                )}
+                {data.shifts.open.length === 0 ? (
+                  <>
+                    <span className="need-title">No shift open</span>
+                    <span style={s.muted}>Cash taken now won't count in any drawer</span>
+                  </>
+                ) : (
+                  <>
+                    {!data.shifts.overnight && <span className="need-title">Drawer open</span>}
+                    {data.shifts.open.filter(sh => !sh.openSinceYesterday).map(sh => (
+                      <span key={sh.id} style={s.muted}>
+                        {sh.counterName} since {new Date(sh.openedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}
+                        {sh.openedBy ? ` · ${sh.openedBy}` : ''}
+                      </span>
+                    ))}
+                  </>
+                )}
+              </span>
+              {data.shifts.open.length === 0
+                ? <span style={s.openShift}>Open shift</span>
+                : <ChevronRight size={18} style={s.chev} aria-hidden="true" />}
+            </Link>
+          </li>
+        )}
+
+        {/*
+          * POS-HOME-004. Three different reasons to look at Orders, said separately, because "5
+          * orders need attention" tells a shop owner nothing about what to DO: phone the ready ones,
+          * chase the late ones, collect what is owed.
+          */}
+        {ordersNeedLook && (
+          <li>
+            <Link to="/orders" className="need-row">
+              <span className="need-icon" style={s.iconBrand}><ClipboardList size={19} aria-hidden="true" /></span>
+              <span className="need-text">
+                <span className="need-title">Orders</span>
+                <span style={s.chips}>
+                  {orders.readyToCollect > 0 && <span className="chip good">{orders.readyToCollect} ready to collect</span>}
+                  {orders.overdue > 0 && <span className="chip bad">{orders.overdue} past their collection date</span>}
+                  {orders.dueCount > 0 && (
+                    <span className="chip warn">
+                      {orders.dueCount} {orders.dueCount === 1 ? 'customer owes' : 'orders owe'} {rupees(orders.duePaise)}
+                    </span>
+                  )}
+                </span>
+              </span>
+              <ChevronRight size={18} style={s.chev} aria-hidden="true" />
+            </Link>
+          </li>
+        )}
+
+        {/* POS-PAY-011. Money the shop may not have yet: a list nobody looks at is a quieter way of losing it. */}
+        {toCheck > 0 && (
+          <li>
+            <Link to="/payment-checks" className="need-row">
+              <span className="need-icon" style={s.iconBad}><ShieldAlert size={19} aria-hidden="true" /></span>
+              <span className="need-text">
+                <span className="need-title">{toCheck} {toCheck === 1 ? 'payment' : 'payments'} to check</span>
+                <span style={s.muted}>{rupees(data.paymentsToCheck.paise)} in UPI, card, cheque or transfer not yet confirmed</span>
+              </span>
+              <ChevronRight size={18} style={s.chev} aria-hidden="true" />
+            </Link>
+          </li>
+        )}
+      </ul>
+      {!isLoading && !data?.shifts && !ordersNeedLook && toCheck === 0 && (
+        <p style={{ ...s.muted, padding: '4px 0 12px' }}>Nothing is waiting for you.</p>
+      )}
+    </section>
+  )
+}
+
+/** The latest bills and returns: a table with columns on a computer, two-line rows on a tablet. */
+function RecentBills({ data, isLoading, wide }) {
+  return (
+    <section>
+      <div className="panel-title" style={{ padding: '0 2px' }}>
+        <span>Recent bills</span>
         <Link to="/bills" style={s.link}>All bills</Link>
       </div>
       {isLoading && <p style={s.muted}>Loading…</p>}
       {!isLoading && (data?.activity?.length ?? 0) === 0 && (
         <p style={s.empty}>Nothing sold yet. Press New sale to start.</p>
       )}
-      <ul style={s.feed} className="card-list">
-        {/* Beside the main column on a wide screen, as tall as it and no taller (17 Nov: ten rows ran off the
-            bottom of a laptop). The rest are one press away in All bills. */}
-        {(data?.activity ?? []).slice(0, wide ? 6 : 10).map(row => {
-          const isReturn = row.kind === 'RETURN'
-          return (
-            <li key={row.id}>
-              {/* Every activity row is a destination, not decoration. WF-SALE-02. */}
-              <Link to={isReturn ? `/returns/${row.id}` : `/bills/${row.id}`} style={s.row}>
-                <span style={{ ...s.rowIcon, ...(isReturn ? s.iconWarn : s.iconBrand) }}>
-                  {isReturn ? <Undo2 size={17} aria-hidden="true" /> : <Receipt size={17} aria-hidden="true" />}
-                </span>
-                <div style={s.rowMain}>
-                  <div style={s.rowTitle}>
-                    {isReturn ? 'Return' : (row.customerName || 'Sale')}
-                    {isReturn && row.customerName ? ` · ${row.customerName}` : ''}
-                  </div>
-                  <div style={s.muted}>
-                    {row.invoiceNo} · {row.itemCount} {row.itemCount === 1 ? 'item' : 'items'}
-                  </div>
-                </div>
-                <div style={s.rowRight}>
-                  <b style={isReturn ? s.minus : undefined}>{isReturn ? `−${rupees(row.totalPaise)}` : rupees(row.totalPaise)}</b>
-                  <div style={s.muted}>{time(row.at)}</div>
-                </div>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
+      {(data?.activity?.length ?? 0) > 0 && (
+        <div className="ltable" style={{ '--cols': '158px minmax(0, 1fr) minmax(0, 0.8fr) 66px 92px' }}>
+          <div className="ltable-head" aria-hidden="true">
+            <span>Bill</span><span>Customer</span><span>Paid by</span><span>When</span><span className="num">Amount</span>
+          </div>
+          <ul>
+            {/* Beside the rest on a computer, about as tall as it (17 Nov: ten rows ran off the bottom of a
+                laptop). The rest are one press away in All bills. */}
+            {data.activity.slice(0, wide ? 7 : 10).map(row => {
+              const isReturn = row.kind === 'RETURN'
+              return (
+                <li key={row.id}>
+                  {/* Every row is a destination, not decoration. WF-SALE-02. */}
+                  <Link to={isReturn ? `/returns/${row.id}` : `/bills/${row.id}`} className="lrow">
+                    <span className="strong nowrap">
+                      {row.invoiceNo}
+                    </span>
+                    <span className="fold clip">
+                      {isReturn ? `Return${row.customerName ? ` · ${row.customerName}` : ''}` : (row.customerName || <span className="soft">Walk-in</span>)}
+                    </span>
+                    <span className="fold soft wide-only">
+                      {isReturn ? '—' : (row.methods ?? []).map(pretty).join(' + ') || '—'}
+                    </span>
+                    <span className="end2 soft">{time(row.at)}</span>
+                    <span className="end num strong" style={isReturn ? s.minus : undefined}>
+                      {isReturn ? `−${rupees(row.totalPaise)}` : rupees(row.totalPaise)}
+                    </span>
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        </div>
+      )}
     </section>
-  )
-
-  return (
-    <div style={s.page}>
-      <header style={s.head}>
-        <h1 style={s.greeting}>Good {data?.greeting ?? 'day'}</h1>
-        <div style={s.date}>{new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-      </header>
-      <div style={wide ? s.twoCol : s.oneCol}>
-        {main}
-        {recent}
-      </div>
-    </div>
   )
 }
 
-const Quick = ({ to, Icon, label }) => (
-  <Link to={to} style={s.quickItem}>
-    <span style={s.quickIcon}><Icon size={18} aria-hidden="true" /></span>
+const Tile = ({ to, Icon, label }) => (
+  <Link to={to}>
+    <span><Icon size={18} aria-hidden="true" /></span>
     {label}
   </Link>
 )
+
+const pretty = (m) => ({ CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CHEQUE: 'Cheque', UPI: 'UPI', CARD: 'Card', CREDIT: 'Store credit', POINTS: 'Points', BALANCE: 'Balance', EXCHANGE: 'Exchange credit', VOUCHER: 'Gift voucher' }[m] ?? m)
 
 function time(at) {
   const d = new Date(at)
@@ -189,69 +286,16 @@ function time(at) {
 }
 
 const s = {
-  page: { padding: '20px 20px 28px', display: 'grid', gap: 18, maxWidth: 1120, alignContent: 'start' },
-  head: { display: 'grid', gap: 2 },
-  greeting: { margin: 0 },
-  date: { color: 'var(--ink-soft)', fontSize: 14 },
-  oneCol: { display: 'grid', gap: 22 },
-  twoCol: { display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 24, alignItems: 'start' },
-  column: { display: 'grid', gap: 14, alignContent: 'start' },
-
-  hero: {
-    padding: '20px 22px', borderRadius: 18, color: '#fff',
-    background: 'linear-gradient(135deg, #164b1e 0%, #1f6428 100%)',
-    boxShadow: '0 12px 30px -16px rgba(22, 75, 30, 0.55)'
-  },
-  heroLabel: { fontSize: 13, fontWeight: 600, color: 'rgba(255,255,255,0.75)', letterSpacing: '0.02em' },
-  heroValue: { fontSize: 38, fontWeight: 800, letterSpacing: '-0.02em', marginTop: 4, lineHeight: 1.1 },
-  heroRow: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginTop: 10, fontSize: 13, color: 'rgba(255,255,255,0.85)' },
-  heroDot: { width: 4, height: 4, borderRadius: 9, background: 'var(--brand)' },
-
-  primary: {
-    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10,
-    minHeight: 60, borderRadius: 16, textDecoration: 'none',
-    background: 'var(--brand)', color: 'var(--brand-deep)', fontWeight: 800, fontSize: 18,
-    boxShadow: '0 1px 2px rgba(22,75,30,0.15), 0 10px 24px -12px rgba(110,150,20,0.8)'
-  },
-
-  quick: { display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 },
-  quickItem: {
-    display: 'grid', justifyItems: 'center', gap: 6, padding: '12px 6px', borderRadius: 14,
-    background: 'var(--panel)', border: '1px solid var(--line)', boxShadow: 'var(--shadow)',
-    textDecoration: 'none', color: 'var(--ink)', fontSize: 13, fontWeight: 600, textAlign: 'center'
-  },
-  quickIcon: { display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand-deep)' },
-
-  card: {
-    display: 'flex', alignItems: 'center', gap: 12, padding: 14, borderRadius: 'var(--radius)',
-    background: 'var(--panel)', border: '1px solid var(--line)', boxShadow: 'var(--shadow)',
-    textDecoration: 'none', color: 'var(--ink)'
-  },
-  cardIcon: { flex: 'none', display: 'grid', placeItems: 'center', width: 40, height: 40, borderRadius: 12 },
-  cardBody: { flex: 1, minWidth: 0, display: 'grid', gap: 4 },
-  cardTitle: { fontSize: 12, fontWeight: 700, color: 'var(--ink-soft)', textTransform: 'uppercase', letterSpacing: '0.06em' },
-  cardText: { fontSize: 14 },
   chips: { display: 'flex', flexWrap: 'wrap', gap: 6 },
   chev: { flex: 'none', color: 'var(--ink-soft)' },
   iconGood: { background: 'var(--good-tint)', color: 'var(--good)' },
   iconWarn: { background: 'var(--warn-tint)', color: 'var(--warn)' },
+  iconBad: { background: 'var(--bad-tint)', color: 'var(--bad)' },
   iconBrand: { background: 'var(--brand-tint)', color: 'var(--brand-deep)' },
-  late: { color: 'var(--bad)', fontSize: 14, fontWeight: 600 },
+  openShift: { flex: 'none', display: 'inline-flex', alignItems: 'center', minHeight: 40, padding: '0 16px', borderRadius: 12, fontSize: 14, fontWeight: 700, whiteSpace: 'nowrap', background: 'var(--brand-deep)', color: '#fff' },
   warn: { margin: 0, color: 'var(--warn)', fontSize: 14 },
-
-  sectionHead: { display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' },
-  heading: { margin: 0, fontSize: 16, fontWeight: 700 },
-  link: { fontSize: 13, fontWeight: 600, textDecoration: 'none' },
+  link: { fontSize: 13.5, fontWeight: 600, textDecoration: 'none' },
   empty: { margin: 0, padding: 20, textAlign: 'center', color: 'var(--ink-soft)', background: 'var(--panel)', borderRadius: 'var(--radius)', border: '1px dashed var(--line-strong)' },
-  feed: { listStyle: 'none', margin: 0, padding: 0, display: 'grid' },
-  row: {
-    display: 'flex', alignItems: 'center', gap: 12, minHeight: 64, padding: '10px 0',
-    borderBottom: '1px solid var(--line)', textDecoration: 'none', color: 'var(--ink)'
-  },
-  rowIcon: { flex: 'none', display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 11 },
-  rowMain: { flex: 1, minWidth: 0 },
-  rowTitle: { fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-  rowRight: { textAlign: 'right', whiteSpace: 'nowrap' },
   minus: { color: 'var(--warn)' },
-  muted: { color: 'var(--ink-soft)', fontSize: 12.5 }
+  muted: { color: 'var(--ink-soft)', fontSize: 13, margin: 0 }
 }

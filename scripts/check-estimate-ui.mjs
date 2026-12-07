@@ -20,7 +20,7 @@ try {
   await page.getByText('COT-010').first().waitFor();
   await page.getByRole('button', { name: 'One more' }).first().click();
   await page.getByText('₹2,598').first().waitFor({ timeout: 5000 });
-  const tillTotal = (await page.locator('body').innerText()).match(/TOTAL\s*\n?\s*(₹[\d,]+)/)?.[1];
+  const tillTotal = (await page.locator('[data-till-total]').first().innerText()).trim();
 
   await page.getByRole('button', { name: 'More', exact: true }).click();
   await page.getByRole('button', { name: 'Estimate' }).click();

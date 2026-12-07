@@ -1,4 +1,5 @@
 import { askYesNo } from './Ask.jsx'
+import Kbd from './Kbd.jsx'
 import useEscape from '../lib/useEscape.js'
 import { rupees } from '../lib/api.js'
 
@@ -24,7 +25,7 @@ export default function TillMore({ s, stacked, lines, totals, shop, couponCode, 
         {lines.length > 0 && (
           <>
             <div style={s.moreGroup}>Price</div>
-            <MoreItem label={totals.discountPaise > 0 ? 'Change discount' : 'Discount'} hint="Take an amount or a percent off the whole bill."
+            <MoreItem label={totals.discountPaise > 0 ? 'Change discount' : 'Discount'} hint="Take an amount or a percent off the whole bill." keys="F8"
               onClick={() => { close(); act.discount() }} />
             {shop?.inventoryConnected && (
               <MoreItem label={couponCode ? `Coupon ${couponCode}` : 'Coupon code'} hint="The customer has a code from an offer."
@@ -39,8 +40,8 @@ export default function TillMore({ s, stacked, lines, totals, shop, couponCode, 
         {lines.length > 0 && (
           <MoreItem label="Estimate" hint="A quotation to show or send — not a bill." onClick={() => { close(); act.estimate() }} />
         )}
-        {lines.length > 0 && <MoreItem label="Park this bill" hint="Put it aside and bill the next customer." onClick={act.park} />}
-        <MoreItem label="Parked bills" hint="Bring back a bill that was put aside." onClick={() => { close(); act.held() }} />
+        {lines.length > 0 && <MoreItem label="Park this bill" hint="Put it aside and bill the next customer." keys="F9" onClick={act.park} />}
+        <MoreItem label="Parked bills" hint="Bring back a bill that was put aside." keys="F10" onClick={() => { close(); act.held() }} />
         {/* Only where the shop sells them (19 Oct): Inventory's switch, or not said yet (an older Inventory). */}
         {shop?.inventoryConnected && shop?.shop?.giftVouchers?.enabled !== false && (
           <>
@@ -60,7 +61,7 @@ export default function TillMore({ s, stacked, lines, totals, shop, couponCode, 
         )}
         {/* The keys, where someone looking for a quicker way will look. Not on a phone. */}
         {!stacked && (
-          <p style={s.keysHint}>Keys: F2 pay · F3 search · F4 customer · F8 discount · F9 park</p>
+          <p style={s.keysHint}>Keys: F2 pay · F3 search · F4 customer · F8 discount · F9 park · F10 parked bills · Esc close</p>
         )}
       </div>
     </div>
@@ -69,9 +70,11 @@ export default function TillMore({ s, stacked, lines, totals, shop, couponCode, 
 
 function OnEscape({ run }) { useEscape(run); return null }
 
-function MoreItemOf({ s, label, hint, onClick, danger = false }) {
+function MoreItemOf({ s, label, hint, onClick, danger = false, keys }) {
   return (
-    <button type="button" onClick={onClick} aria-label={label} title={hint} style={{ ...s.moreItem, ...(danger ? s.moreItemDanger : {}) }}>
+    <button type="button" onClick={onClick} aria-label={label} title={hint} aria-keyshortcuts={keys}
+      style={{ ...s.moreItem, ...(danger ? s.moreItemDanger : {}), ...(keys ? { position: 'relative', paddingRight: 52 } : {}) }}>
+      {keys && <span style={{ position: 'absolute', right: 12, top: 12 }}><Kbd>{keys}</Kbd></span>}
       <span style={s.moreItemLabel}>{label}</span>
       <span style={s.moreItemHint} aria-hidden="true">{hint}</span>
     </button>
