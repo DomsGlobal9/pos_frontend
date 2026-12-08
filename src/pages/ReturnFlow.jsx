@@ -384,7 +384,7 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
                 <button type="button" onClick={takeEverything} style={s.small}>All of it</button>
               </div>
               <form onSubmit={scanBack} style={s.searchRow}>
-                <input ref={scanBox} placeholder="Scan or type the code of the piece coming back" aria-label="Scan the piece coming back" />
+                <input ref={scanBox} data-scan-box placeholder="Scan or type the code of the piece coming back" aria-label="Scan the piece coming back" />
                 <button type="submit">Add</button>
               </form>
               <ComingBack s={s} lines={info.lines} pick={pick} setQty={setQty} boutiqueRun={!!shop?.boutiqueRun} />

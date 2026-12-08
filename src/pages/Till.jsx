@@ -224,6 +224,21 @@ export default function Till() {
   const search = useItemSearch({ onFound: addItem, onMiss: refocusSelected, paused: !!(paying || receipt || keeping) })
   const { query, setQuery, results, setResults, noMatch, busy, find } = search
 
+  /*
+   * Scanned on another screen (8 Dec, lib/useScanAnywhere.js): the code arrives with the move here and goes in
+   * exactly as a scan into the box would. Taken off the history at once, so Back or a reload never adds it twice;
+   * the ref keeps React's double run in development from doing the same.
+   */
+  const scannedIn = useRef(null)
+  useEffect(() => {
+    const code = location.state?.scan
+    if (!code || scannedIn.current === location.key) return
+    scannedIn.current = location.key
+    navigate('/sell', { replace: true, state: null })
+    find(null, code)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
+
   // At most 8 under the box; arrow keys move through them, Enter picks, Escape closes (lib/suggest.js).
   const shown = results.slice(0, SUGGEST_MAX)
   const suggestKeys = useSuggestKeys(shown.length, i => chooseItem(shown[i]), () => setResults([]))

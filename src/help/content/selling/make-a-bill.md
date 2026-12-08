@@ -29,6 +29,12 @@ taken to the nearest step and the till says so. The line reads **2.25 m × ₹45
 take off one cut. The bill and the receipt show the same. A return takes cloth back in the same steps, or
 all that is left of it.
 
+:::tip Scan from any screen
+With a handheld scanner you do not have to open Sell first. Scan a tag on any screen — Home, Bills, Customers
+— and Sell opens with the item on the bill. Two exceptions: in a box you are typing in, the scan goes into that
+box, and on a return it picks the piece coming back. If a window is open, close it first and scan again.
+:::
+
 :::tip No scanner?
 Tap the camera button (**Scan with camera**) to scan a tag with a tablet's camera.
 :::

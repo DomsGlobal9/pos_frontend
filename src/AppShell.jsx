@@ -17,6 +17,7 @@ import { onSession, tillToken, staffToken, personOut } from './lib/session.js'
 import { startLive } from './lib/live.js'
 import { OpenTill, WhoAtTill } from './components/TillGate.jsx'
 import './lib/useEscape.js' // Esc and Tab in popups, on every screen
+import { useScanAnywhere } from './lib/useScanAnywhere.js'
 
 /**
  * The shell every screen sits in. POS-CORE-001.
@@ -67,6 +68,9 @@ export default function AppShell() {
 
   // Signed in: hear every change in this shop the moment it happens (12 Nov). lib/live.js.
   useEffect(() => (gate === 'ok' ? startLive(queryClient) : undefined), [gate, queryClient])
+
+  // A scan on any screen opens Sell with the item in (8 Dec). Only once someone is at the till. lib/useScanAnywhere.js.
+  useScanAnywhere({ on: gate === 'ok' })
 
   const { items: waiting } = useOutbox()
   const { data: status, isError: unreachable, refetch: recheck } = useQuery({
