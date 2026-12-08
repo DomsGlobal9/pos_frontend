@@ -3,7 +3,7 @@ import { openTill, loadTillStaff, switchPerson, closeThisTill, messageFor, reque
 import { tillOpened, personIn, tillClosed } from '../lib/session.js'
 import { deviceId } from '../lib/device.js'
 import { askYesNo } from './Ask.jsx'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2, Mail, Store } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, Delete, Eye, EyeOff, Loader2, Mail, Power, Store } from 'lucide-react'
 import AuthFrame, { AfProblem, afField, afLabel, afPrimary, afQuiet } from './AuthFrame.jsx'
 
 /**
@@ -198,53 +198,78 @@ export function WhoAtTill({ onDone }) {
     tillClosed()
   }
 
-  return (
-    <div style={s.page}>
-      <div style={s.card}>
-        <h1 style={s.title}>Who's at the till?</h1>
-        {data?.shop?.name && <p style={s.muted}>{data.shop.name}</p>}
-        {!data && !error && <p style={s.muted}>Loading…</p>}
-        {data && data.staff.length === 0 && <p style={s.muted}>Nobody has a PIN yet. The owner adds staff under More → Staff.</p>}
-        {data && (
-          <div style={s.tiles}>
-            {data.staff.map(p => (
-              <button key={p.id} type="button" onClick={() => { setChosen(p); setPin(''); setError(null) }}
-                style={{ ...s.tile, ...(chosen?.id === p.id ? s.tileOn : {}) }} aria-pressed={chosen?.id === p.id}>
-                <b>{p.name}</b><span style={s.role}>{p.role}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {chosen && (
-          <div style={{ display: 'grid', gap: 10 }}>
-            <p style={{ margin: 0, textAlign: 'center', fontWeight: 600 }}>{chosen.name}, enter your PIN</p>
-            <input ref={box} value={pin} inputMode="numeric" autoComplete="off" aria-label="PIN"
-              onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(v); if (v.length === 4) tryPin(v) }}
-              style={s.pinBox} type="password" disabled={busy} />
-            <div style={s.dots} aria-hidden="true">{[0, 1, 2, 3].map(i => <span key={i} style={{ ...s.dot, ...(i < pin.length ? s.dotOn : {}) }} />)}</div>
-            <div style={s.pad}>
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <button key={d} type="button" style={s.key} onClick={() => type(d)}>{d}</button>)}
-              <span />
-              <button type="button" style={s.key} onClick={() => type('0')}>0</button>
-              <button type="button" style={s.key} onClick={() => setPin(pin.slice(0, -1))} aria-label="Delete">⌫</button>
-            </div>
-          </div>
-        )}
-        {error && <p style={s.bad} role="alert">{error}</p>}
-        <button type="button" className="btn-quiet" style={{ justifySelf: 'center' }} onClick={close}>Close the till on this device</button>
+  /*
+   * REDONE 8 Dec (owner: "redesign this ui"). It was a small card with one half-width tile floating in grey -- the
+   * one screen every cashier sees many times a day, and the only sign-in screen not in the till's own frame. Now
+   * AuthFrame, as Open the till: the counter panel with the receipt printing, and on the right two steps --
+   *   1. the people, one full-width row each: their initials, name and role, so the right one is found at a glance;
+   *   2. "Hi, <name>": four PIN boxes and a big pad, "Not you?" to go back. The title changes, so the step slides in.
+   * The PIN still goes in by itself at the fourth digit, and a keyboard still types it.
+   */
+  const shopName = data?.shop?.name
+  const closeTill = <button type="button" className="who-close" onClick={close}><Power size={15} aria-hidden="true" />Close the till on this device</button>
+
+  if (chosen) return (
+    <AuthFrame title={`Hi, ${chosen.name}`} subtitle="Type your PIN: four numbers." caption="Your own PIN, so every bill says who made it." footer={closeTill}>
+      <div className="who-me">
+        <Initials name={chosen.name} />
+        <span className="who-me-text"><strong>{chosen.name}</strong><span>{roleWord(chosen.role)}{shopName ? ` at ${shopName}` : ''}</span></span>
+        <button type="button" className="who-back" onClick={() => { setChosen(null); setPin(''); setError(null) }}><ArrowLeft size={15} aria-hidden="true" />Not you?</button>
       </div>
-    </div>
+      <input ref={box} value={pin} inputMode="numeric" autoComplete="off" aria-label="PIN"
+        onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(v); if (v.length === 4) tryPin(v) }}
+        style={s.pinBox} type="password" disabled={busy} />
+      <div className={`who-cells${error ? ' is-wrong' : ''}`} aria-hidden="true" key={error ?? 'cells'}>
+        {[0, 1, 2, 3].map(i => <span key={i} className={`who-cell${i < pin.length ? ' is-on' : ''}${i === pin.length && !busy ? ' is-next' : ''}`} />)}
+      </div>
+      {/* One line under the boxes, always there, so "Checking…" or a wrong PIN never pushes the pad down under a thumb. */}
+      {error && !busy
+        ? <p className="who-state is-bad" role="alert"><AlertCircle size={16} aria-hidden="true" />{error}</p>
+        : <p className="who-state" aria-live="polite">{busy ? <><Loader2 size={15} className="spin" aria-hidden="true" />Checking…</> : ' '}</p>}
+      <div className="who-pad">
+        {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <button key={d} type="button" className="who-key" onClick={() => type(d)} disabled={busy}>{d}</button>)}
+        <span />
+        <button type="button" className="who-key" onClick={() => type('0')} disabled={busy}>0</button>
+        <button type="button" className="who-key is-soft" onClick={() => setPin(pin.slice(0, -1))} aria-label="Delete" disabled={busy || !pin}><Delete size={22} aria-hidden="true" /></button>
+      </div>
+    </AuthFrame>
+  )
+
+  return (
+    <AuthFrame title="Who's at the till?" subtitle={shopName ? `${shopName}. Choose your name, then type your PIN.` : 'Choose your name, then type your PIN.'}
+      caption="Your own PIN, so every bill says who made it." footer={closeTill}>
+      {!data && !error && <p className="who-note"><Loader2 size={16} className="spin" aria-hidden="true" />Finding who works here…</p>}
+      {data && data.staff.length === 0 && <p className="who-note">Nobody has a PIN yet. The owner adds staff under More → Staff.</p>}
+      {data && data.staff.length > 0 && (
+        <ul className="who-list" aria-label="People at this shop">
+          {data.staff.map(p => (
+            <li key={p.id}>
+              <button type="button" className="who-person" onClick={() => { setChosen(p); setPin(''); setError(null) }}>
+                <Initials name={p.name} />
+                <span className="who-person-text"><strong>{p.name}</strong><span>{roleWord(p.role)}</span></span>
+                <ChevronRight size={18} aria-hidden="true" className="who-go" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <AfProblem>{error}</AfProblem>
+    </AuthFrame>
   )
 }
 
+/** "Owner", "Manager", "Cashier" -- whatever case the server sends. */
+const roleWord = (role) => role ? role.charAt(0).toUpperCase() + role.slice(1).toLowerCase() : ''
+
+/** A person's initials in a round badge: up to two letters, from their first and last names. Decoration only. */
+function Initials({ name }) {
+  // Words that start with a letter: "Lakshmi (owner)" is LA, not "L(".
+  const parts = String(name ?? '').trim().split(/\s+/).filter(w => /^\p{L}/u.test(w))
+  const letters = (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? '?').slice(0, 2)).toUpperCase()
+  return <span className="who-initials" aria-hidden="true">{letters}</span>
+}
+
 const s = {
-  page: { minHeight: '100vh', display: 'grid', placeItems: 'center', padding: 16, background: 'var(--bg)' },
-  card: { width: '100%', maxWidth: 420, display: 'grid', gap: 14, padding: '26px 22px', background: 'var(--panel)', border: '1px solid var(--line)', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow)' },
-  title: { margin: 0, fontSize: 22, textAlign: 'center' },
-  muted: { margin: 0, color: 'var(--ink-soft)', fontSize: 14, textAlign: 'center', lineHeight: 1.5 },
-  label: { display: 'grid', gap: 6, fontSize: 13, color: 'var(--ink-soft)' },
-  primary: { minHeight: 'var(--tap)', fontSize: 16, fontWeight: 700, background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' },
-  bad: { margin: 0, padding: '8px 12px', borderRadius: 10, background: 'var(--bad-tint)', color: 'var(--bad)', fontSize: 14, textAlign: 'center' },
   // 25 Nov: opening the till and the forgot-password views, inside AuthFrame.
   form: { display: 'grid', gap: 18, minWidth: 0 },
   eye: { position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', width: 44, minHeight: 44, padding: 0, display: 'grid', placeItems: 'center', background: 'none', border: 'none', boxShadow: 'none', color: 'var(--ink-soft)' },
@@ -258,14 +283,5 @@ const s = {
   ways: { borderTop: '1px solid var(--line)', paddingTop: 12, fontSize: 14, color: 'var(--ink-soft)' },
   waysSummary: { cursor: 'pointer', fontWeight: 600, minHeight: 40, display: 'flex', alignItems: 'center' },
   waysList: { margin: '8px 0 0', padding: '12px 14px 12px 30px', display: 'grid', gap: 8, fontSize: 13.5, lineHeight: 1.55, color: 'var(--ink)', background: 'var(--brand-tint)', border: '1px solid var(--brand-tint-strong)', borderRadius: 12 },
-  tiles: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(110px, 1fr))', gap: 8 },
-  tile: { display: 'grid', gap: 2, padding: '12px 8px', minHeight: 64, textAlign: 'center', borderRadius: 12 },
-  tileOn: { borderColor: 'var(--accent)', boxShadow: '0 0 0 2px var(--brand-tint-strong)', background: 'var(--brand-tint)' },
-  role: { fontSize: 12, color: 'var(--ink-soft)' },
   pinBox: { position: 'absolute', opacity: 0, width: 1, height: 1, pointerEvents: 'none' },
-  dots: { display: 'flex', justifyContent: 'center', gap: 12 },
-  dot: { width: 14, height: 14, borderRadius: 99, border: '2px solid var(--line-strong)' },
-  dotOn: { background: 'var(--brand-deep)', borderColor: 'var(--brand-deep)' },
-  pad: { display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 },
-  key: { minHeight: 52, fontSize: 20, fontWeight: 600 },
 }

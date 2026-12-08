@@ -945,3 +945,64 @@ a.need-row:hover .need-title, a.need-row:focus-visible .need-title { text-decora
   .till-split { grid-template-columns: minmax(0, 1fr) 340px !important; }
   .till-split .act-icon { display: none; }
 }
+
+/* ---- Who's at the till? (8 Dec, components/TillGate.jsx) -------------------------------------------------------
+   Inside AuthFrame, beside the counter panel. Step 1: one full-width row per person. Step 2: four PIN boxes and a
+   big pad. Rows and keys are 56-64px: tapped all day by thumbs on a tablet, clicked by a mouse at a desk. */
+.who-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.who-person { width: 100%; min-height: 64px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 10px 14px 10px 10px; text-align: left; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: none;
+  transition: border-color .15s ease, background .15s ease; }
+.who-person:hover { border-color: var(--brand-deep); background: var(--brand-tint); }
+.who-person:focus-visible { outline: none; border-color: var(--brand-deep); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 45%, transparent); }
+.who-person-text, .who-me-text { min-width: 0; display: grid; gap: 1px; }
+.who-person-text strong, .who-me-text strong { font-size: 16.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-person-text span, .who-me-text span { font-size: 13.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who-go { color: var(--ink-soft); transition: transform .15s ease, color .15s ease; }
+.who-person:hover .who-go { color: var(--brand-deep); transform: translateX(3px); }
+.who-initials { width: 44px; height: 44px; flex-shrink: 0; display: grid; place-items: center; border-radius: 50%;
+  background: var(--brand-deep); color: var(--brand); font-size: 15px; font-weight: 800; letter-spacing: .02em; }
+.who-note { margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
+
+/* Step 2: who is typing, with a way back. */
+.who-me { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 10px 10px 10px;
+  background: var(--brand-tint); border: 1px solid var(--brand-tint-strong); border-radius: 14px; }
+.who-back { min-height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border-radius: 10px; font-size: 14px; font-weight: 600;
+  color: var(--brand-deep); background: var(--panel); border: 1px solid var(--line-strong); box-shadow: none; }
+.who-back:hover { border-color: var(--brand-deep); }
+
+/* Four boxes, filled as the digits go in; the next one is marked. A wrong PIN shakes them once. */
+.who-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.who-cell { height: 60px; border-radius: 14px; border: 1.5px solid var(--line-strong); background: var(--panel); display: grid; place-items: center;
+  transition: border-color .12s ease, background .12s ease; }
+.who-cell.is-next { border-color: var(--brand-deep); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 35%, transparent); }
+.who-cell.is-on { border-color: var(--brand-deep); background: var(--brand-tint); }
+.who-cell.is-on::after { content: ''; width: 14px; height: 14px; border-radius: 50%; background: var(--brand-deep); animation: who-dot .16s ease-out both; }
+@keyframes who-dot { from { transform: scale(.2); } to { transform: scale(1); } }
+.who-cells.is-wrong { animation: af-shake .38s ease-in-out; }
+.who-cells.is-wrong .who-cell { border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
+.who-state { margin: -8px 0 -6px; min-height: 22px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink-soft); font-size: 14px; text-align: center; }
+.who-state.is-bad { color: var(--bad); font-weight: 600; }
+
+/* The pad: big, flat keys; Delete quieter. */
+.who-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.who-key { height: 64px; display: grid; place-items: center; padding: 0; border-radius: 14px; font-size: 24px; font-weight: 600; color: var(--ink);
+  background: var(--panel-soft); border: 1px solid var(--line); box-shadow: none; font-variant-numeric: tabular-nums; transition: background .1s ease, transform .06s ease; }
+.who-key:hover:not(:disabled) { background: var(--brand-tint); border-color: var(--brand-tint-strong); }
+.who-key:active:not(:disabled) { transform: scale(.96); background: var(--brand-tint-strong); }
+.who-key.is-soft { background: transparent; border-color: transparent; color: var(--ink-soft); }
+.who-key:disabled { opacity: .55; }
+
+/* At the foot: closing the till is rare and needs an owner again, so it is quiet. */
+.who-close { min-height: 40px; padding: 0; display: inline-flex; align-items: center; gap: 7px; background: none; border: none; box-shadow: none;
+  color: var(--ink-soft); font-size: 14px; font-weight: 600; }
+.who-close:hover { color: var(--bad); }
+
+@media (max-width: 759px) {
+  .who-key { height: 58px; }
+  .who-cell { height: 54px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .who-cells.is-wrong, .who-cell.is-on::after { animation: none; }
+  .who-person, .who-go, .who-key { transition: none; }
+}
