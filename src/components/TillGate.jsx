@@ -3,7 +3,7 @@ import { openTill, loadTillStaff, switchPerson, closeThisTill, messageFor, reque
 import { tillOpened, personIn, tillClosed } from '../lib/session.js'
 import { deviceId } from '../lib/device.js'
 import { askYesNo } from './Ask.jsx'
-import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, Delete, Eye, EyeOff, Loader2, Mail, Power, Store } from 'lucide-react'
+import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, Delete, Eye, EyeOff, Loader2, Mail, Power, ScanLine, Store } from 'lucide-react'
 import AuthFrame, { AfProblem, afField, afLabel, afPrimary, afQuiet } from './AuthFrame.jsx'
 
 /**
@@ -164,6 +164,15 @@ export function WhoAtTill({ onDone }) {
     loadTillStaff().then(setData).catch(err => setError(messageFor(err)))
   }, [])
   useEffect(() => { if (chosen) box.current?.focus() }, [chosen])
+
+  // A scan is not a PIN (useScanGuard, below). A full PIN is sent a moment after its fourth digit, so a scanner's
+  // fifth key can still call it off; a person (or a fast keypad) typing four digits never meets the wait.
+  const [scanned, setScanned] = useState(false)
+  const sending = useRef(null)
+  const submitSoon = (v) => { clearTimeout(sending.current); sending.current = setTimeout(() => tryPin(v), 80) }
+  useEffect(() => () => clearTimeout(sending.current), [])
+  useScanGuard(() => { clearTimeout(sending.current); setPin(''); setError(null); setScanned(true) })
+  useEffect(() => { if (pin) setScanned(false) }, [pin])
   // A keyboard types the PIN too, wherever the focus is.
   useEffect(() => {
     if (!chosen) return
@@ -190,7 +199,7 @@ export function WhoAtTill({ onDone }) {
     if (busy) return
     const next = (pin + d).slice(0, 4)
     setPin(next)
-    if (next.length === 4) tryPin(next)
+    if (next.length === 4) submitSoon(next)
   }
   async function close() {
     if (!await askYesNo('Close the till on this device?', { note: 'An owner or manager will need to open it again.', confirmLabel: 'Close the till' })) return
@@ -214,18 +223,16 @@ export function WhoAtTill({ onDone }) {
       <div className="who-me">
         <Initials name={chosen.name} />
         <span className="who-me-text"><strong>{chosen.name}</strong><span>{roleWord(chosen.role)}{shopName ? ` at ${shopName}` : ''}</span></span>
-        <button type="button" className="who-back" onClick={() => { setChosen(null); setPin(''); setError(null) }}><ArrowLeft size={15} aria-hidden="true" />Not you?</button>
+        <button type="button" className="who-back" onClick={() => { setChosen(null); setPin(''); setError(null); setScanned(false) }}><ArrowLeft size={15} aria-hidden="true" />Not you?</button>
       </div>
       <input ref={box} value={pin} inputMode="numeric" autoComplete="off" aria-label="PIN"
-        onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(v); if (v.length === 4) tryPin(v) }}
+        onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(v); if (v.length === 4) submitSoon(v) }}
         style={s.pinBox} type="password" disabled={busy} />
       <div className={`who-cells${error ? ' is-wrong' : ''}`} aria-hidden="true" key={error ?? 'cells'}>
         {[0, 1, 2, 3].map(i => <span key={i} className={`who-cell${i < pin.length ? ' is-on' : ''}${i === pin.length && !busy ? ' is-next' : ''}`} />)}
       </div>
       {/* One line under the boxes, always there, so "Checking…" or a wrong PIN never pushes the pad down under a thumb. */}
-      {error && !busy
-        ? <p className="who-state is-bad" role="alert"><AlertCircle size={16} aria-hidden="true" />{error}</p>
-        : <p className="who-state" aria-live="polite">{busy ? <><Loader2 size={15} className="spin" aria-hidden="true" />Checking…</> : ' '}</p>}
+      <PinState error={error} busy={busy} scanned={scanned} />
       <div className="who-pad">
         {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(d => <button key={d} type="button" className="who-key" onClick={() => type(d)} disabled={busy}>{d}</button>)}
         <span />
@@ -239,12 +246,13 @@ export function WhoAtTill({ onDone }) {
     <AuthFrame title="Who's at the till?" subtitle={shopName ? `${shopName}. Choose your name, then type your PIN.` : 'Choose your name, then type your PIN.'}
       caption="Your own PIN, so every bill says who made it." footer={closeTill}>
       {!data && !error && <p className="who-note"><Loader2 size={16} className="spin" aria-hidden="true" />Finding who works here…</p>}
+      {scanned && <p className="who-note is-scan" role="status"><ScanLine size={16} aria-hidden="true" />{SCAN_SAID}</p>}
       {data && data.staff.length === 0 && <p className="who-note">Nobody has a PIN yet. The owner adds staff under More → Staff.</p>}
       {data && data.staff.length > 0 && (
         <ul className="who-list" aria-label="People at this shop">
           {data.staff.map(p => (
             <li key={p.id}>
-              <button type="button" className="who-person" onClick={() => { setChosen(p); setPin(''); setError(null) }}>
+              <button type="button" className="who-person" onClick={() => { setChosen(p); setPin(''); setError(null); setScanned(false) }}>
                 <Initials name={p.name} />
                 <span className="who-person-text"><strong>{p.name}</strong><span>{roleWord(p.role)}</span></span>
                 <ChevronRight size={18} aria-hidden="true" className="who-go" />
@@ -257,6 +265,47 @@ export function WhoAtTill({ onDone }) {
     </AuthFrame>
   )
 }
+
+/*
+ * A SCAN IS NOT A PIN (8 Dec). After the idle sign-out a cashier often scans the next piece before choosing their
+ * name, and a scanner is a keyboard: a barcode's digits went into the PIN boxes, four of them made a PIN attempt,
+ * and wrong attempts count towards locking the person out. Five keys in a row under 40 ms apart is a scanner: a PIN
+ * is four, a barcode is longer (8 Dec, later: three was too few -- a fast keypad, and the checks, type four that quick).
+ * From the fifth key the burst is dropped -- the PIN about to go is called off, the rest of the digits, and the Enter at
+ * its end, which would press a focused name -- the boxes are emptied, and the cashier is told what to do.
+ */
+function useScanGuard(onScan) {
+  const said = useRef(onScan)
+  said.current = onScan
+  useEffect(() => {
+    let last = 0, fast = 0, inBurst = false, quiet
+    const onKey = (e) => {
+      const now = e.timeStamp || performance.now()
+      fast = now - last < 40 ? fast + 1 : 0
+      last = now
+      if (fast >= 4) inBurst = true
+      if (!inBurst) return
+      e.preventDefault()
+      e.stopPropagation()
+      said.current()
+      clearTimeout(quiet)
+      quiet = setTimeout(() => { inBurst = false }, 250)
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => { window.removeEventListener('keydown', onKey, true); clearTimeout(quiet) }
+  }, [])
+}
+
+/** The one line under the PIN boxes: a wrong PIN, a scan, "Checking…", or kept empty so nothing moves. */
+function PinState({ error, busy, scanned }) {
+  if (error && !busy) return <p className="who-state is-bad" role="alert"><AlertCircle size={16} aria-hidden="true" />{error}</p>
+  if (scanned && !busy) return <p className="who-state is-note" role="status"><ScanLine size={16} aria-hidden="true" />{SCAN_SAID_PIN}</p>
+  return <p className="who-state" aria-live="polite">{busy ? <><Loader2 size={15} className="spin" aria-hidden="true" />Checking…</> : ' '}</p>
+}
+
+// What a scan here is told: on the names, and on the PIN step (one short line, so the pad does not move).
+const SCAN_SAID = 'That was a scan. Choose your name and type your PIN first, then scan the piece.'
+const SCAN_SAID_PIN = 'That was a scan. Type your PIN first, then scan it.'
 
 /** "Owner", "Manager", "Cashier" -- whatever case the server sends. */
 const roleWord = (role) => role ? role.charAt(0).toUpperCase() + role.slice(1).toLowerCase() : ''

@@ -235,6 +235,8 @@ export default function Till() {
     if (!code || scannedIn.current === location.key) return
     scannedIn.current = location.key
     navigate('/sell', { replace: true, state: null })
+    // In the box first, as a scan there would be: found, it clears; not found, it stays selected to read or retype.
+    setQuery(code)
     find(null, code)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.state])

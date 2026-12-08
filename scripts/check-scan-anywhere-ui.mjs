@@ -43,6 +43,8 @@ try {
   ok('...with the scanned item in the bill', await page.getByRole('button', { name: 'Remove Cotton saree' }).first().waitFor({ timeout: 8000 }).then(() => true, () => false));
   const after = (await basket(page)).length;
   eq('...once', after, 1);
+  await page.waitForTimeout(300);
+  eq('...and the box is clear for the next scan', await page.getByLabel('Find an item').inputValue(), '');
   await page.reload({ waitUntil: 'networkidle' });
   await page.waitForTimeout(800);
   eq('a reload does not add it again', (await basket(page)).length, 1);
@@ -84,6 +86,37 @@ try {
   ok('with a popup open, the scan does not leave the screen, and says so', await page.getByText(/Scanned COT-011\. Close this window first/).waitFor({ timeout: 4000 }).then(() => true, () => false) && at(page) === '/reports', at(page));
   ok('...and its Enter did not pick a day in the popup', await calendar.isVisible() && (await page.getByRole('combobox', { name: 'From' }).getAttribute('data-value')) === fromBefore);
   await page.keyboard.press('Escape');
+
+  // ---- scanners set to send Tab instead of Enter --------------------------------------------------
+  await signIn(page, 'cashier', '/bills');
+  await empty(page);
+  await page.goto(`${WEB}/bills`, { waitUntil: 'networkidle' });
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await page.waitForTimeout(250);
+  await page.keyboard.type('COT-011', { delay: 8 });
+  await page.keyboard.press('Tab');
+  await page.waitForURL(/\/sell$/, { timeout: 5000 }).catch(() => {});
+  ok('a scanner that ends with Tab works too: Sell, with the item in', at(page) === '/sell' && await page.getByRole('button', { name: 'Remove Cotton saree' }).first().waitFor({ timeout: 8000 }).then(() => true, () => false));
+
+  // ---- a code the shop does not have ------------------------------------------------------------------
+  await page.goto(`${WEB}/`, { waitUntil: 'networkidle' });
+  await page.locator('body').click({ position: { x: 5, y: 5 } });
+  await scan(page, 'NOPE-40404');
+  await page.waitForURL(/\/sell$/, { timeout: 5000 }).catch(() => {});
+  ok('an unknown code: Sell says nothing was found, in words', at(page) === '/sell' && await page.getByText('Nothing found for "NOPE-40404"').waitFor({ timeout: 8000 }).then(() => true, () => false));
+  ok('...keeps the code in the box, selected, so the next scan replaces it', await page.getByLabel('Find an item').inputValue() === 'NOPE-40404' &&
+    await page.getByLabel('Find an item').evaluate(e => document.activeElement === e && e.selectionStart === 0 && e.selectionEnd === e.value.length));
+  eq('...and the bill is as it was', (await basket(page)).length, 1);
+
+  // ---- a tablet with a Bluetooth scanner --------------------------------------------------------------
+  await page.setViewportSize({ width: 820, height: 1180 });
+  await page.goto(`${WEB}/customers`, { waitUntil: 'networkidle' });
+  await page.locator('body').click({ position: { x: 400, y: 5 } });
+  await scan(page, 'COT-011');
+  await page.waitForURL(/\/sell$/, { timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  ok('on a tablet too: a scan on Customers sells it', at(page) === '/sell' && JSON.stringify(await page.evaluate(() => (JSON.parse(localStorage.getItem('pos.basket.v2') ?? '{}').lines ?? []).map(l => l.qty))) === '[2]');
+  await page.setViewportSize({ width: 1366, height: 900 });
 
   // ---- taking a piece back: the scan goes to the return's own box ------------------------------
   const shop = await call('owner', 'GET', '/shop');

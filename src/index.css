@@ -983,6 +983,8 @@ a.need-row:hover .need-title, a.need-row:focus-visible .need-title { text-decora
 .who-cells.is-wrong .who-cell { border-color: color-mix(in srgb, var(--bad) 55%, transparent); }
 .who-state { margin: -8px 0 -6px; min-height: 22px; display: flex; align-items: center; justify-content: center; gap: 6px; color: var(--ink-soft); font-size: 14px; text-align: center; }
 .who-state.is-bad { color: var(--bad); font-weight: 600; }
+.who-state.is-note { color: var(--brand-deep); font-weight: 600; }
+.who-note.is-scan { padding: 10px 12px; border-radius: 12px; background: var(--brand-tint); border: 1px solid var(--brand-tint-strong); color: var(--brand-deep); font-size: 14px; font-weight: 600; }
 
 /* The pad: big, flat keys; Delete quieter. */
 .who-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }

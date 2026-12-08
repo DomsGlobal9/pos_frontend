@@ -86,11 +86,16 @@ const PUBLIC = {
   'POST /whatsapp/events': [400, 401, 403, 503],      // signed by the WhatsApp service, or the door is off
   'POST /webhooks/crm/events': [400, 401, 503],        // signed by ScaleEzy CRM, or the door is off
   // Forgotten password and the welcome link: no sign-in by nature; the emailed token is the key.
-  'POST /auth/forgot': [200, 400, 429], 'POST /auth/reset/info': [400, 404, 429], 'POST /auth/reset': [400, 404, 429],
-  'POST /auth/welcome/info': [400, 404, 429], 'POST /auth/welcome': [400, 404, 429]
+  // 8 Dec: with no link at all they answer 401 "Open the link from your email" (NO_LINK) -- shut, as they should be.
+  'POST /auth/forgot': [200, 400, 429], 'POST /auth/reset/info': [400, 401, 404, 429], 'POST /auth/reset': [400, 401, 404, 429],
+  'POST /auth/welcome/info': [400, 401, 404, 429], 'POST /auth/welcome': [400, 401, 404, 429]
 };
 // A door that is switched off on this server answers 503 "not switched on" to everyone: not a crash.
-const doorOff = (r, res) => res.status === 503 && /^\/(service|from-inventory)\//.test(r.path) && /not switched on/.test(res.text);
+// 8 Dec: and linking WhatsApp while the WhatsApp service is down answers 503 in words ("could not be reached just
+// now"): the outside service is away, said plainly -- not a crash of the till's own.
+const doorOff = (r, res) => res.status === 503 && (
+  (/^\/(service|from-inventory)\//.test(r.path) && /not switched on/.test(res.text)) ||
+  (/^\/shop\/whatsapp\/(link|unlink)$/.test(r.path) && /WhatsApp could not be reached just now/.test(res.text)));
 const guess = n => (n === 'date' ? '2026-11-01' : n === 'token' ? crypto.randomBytes(18).toString('base64url') : crypto.randomUUID());
 const [h, p] = aCashier.split('.');
 const forged = `${h}.${p}.${crypto.createHmac('sha256', 'not-the-secret').update(`${h}.${p}`).digest('base64url')}`;
