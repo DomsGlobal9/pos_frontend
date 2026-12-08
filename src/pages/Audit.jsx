@@ -39,6 +39,7 @@ const LABEL = {
   'inventory.resent': 'Bills sent again to Inventory',
   'inventory.skipped': 'Bill left out of Inventory',
   'inventory.catalogue_synced': 'Items refreshed from Inventory',
+  'inventory.shop_moved': 'Moved to its new Inventory shop',
   /*
    * The rest of what the server actually records. Fifteen of these were missing, so the owner's
    * Activity screen showed them raw -- "shop.upi_set", "till.opened" -- next to rows in English
