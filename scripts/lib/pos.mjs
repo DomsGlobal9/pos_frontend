@@ -115,7 +115,17 @@ const p = new PrismaClient();
 `);
 process.on('exit', () => { try { fs.unlinkSync(helper); } catch {} });
 /** Run a few Prisma lines against the local database: db('return p.item.count()'). */
-export const db = (body, ...args) => JSON.parse(execFileSync('node', [helper, body, JSON.stringify(args)], { cwd: 'D:/villy/pos/backend', encoding: 'utf8' }));
+export const db = (body, ...args) => {
+  try {
+    return JSON.parse(execFileSync('node', [helper, body, JSON.stringify(args)], { cwd: 'D:/villy/pos/backend', encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }));
+  } catch (e) {
+    // 8 Dec: check-print-pdf and others "failed" with a page of Prisma text when only the database address was missing.
+    if (/Authentication failed|Can't reach database|Environment variable not found: DATABASE_URL/.test(String(e.stderr))) {
+      throw new Error('These checks read the local test database: run them with DATABASE_URL set to it (the backend\'s own .env is not it).');
+    }
+    throw e;
+  }
+};
 
 // ---- counting -------------------------------------------------------------------------------
 export const tally = { passed: 0, failed: 0 };

@@ -16,9 +16,14 @@
  *      press away, and going to another screen clears it (components/ScreenBoundary.jsx)
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
-import { WEB, signIn, db, ok, eq, finish } from './lib/pos.mjs';
+import { serveBuilt } from './lib/serve-built.mjs';
 
 console.log('\ncheck-offline-screens\n');
+// 8 Dec: builds and serves the site itself (it needed a scratch server started by hand, and on the dev server it
+// fails: there the screens are not separate files). Given POS_WEB, it uses that instead.
+const site = process.env.POS_WEB ? null : await serveBuilt();
+if (site) process.env.POS_WEB = site.url;
+const { WEB, signIn, db, ok, eq, finish } = await import('./lib/pos.mjs');   // after POS_WEB: it fixes WEB on import
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
 const UNDER_MORE = [['/sync', 'Waiting to sync'], ['/reports', 'Reports'], ['/settings', 'Settings'], ['/shift', /Shift/], ['/bills', 'Bills'], ['/items', 'Items'],
   ['/devices', 'Devices'], ['/payment-checks', 'Payments to check'], ['/day-close', 'Close the day'], ['/activity', 'Activity'], ['/staff', 'Staff'], ['/connections', 'Connections']];
@@ -115,4 +120,5 @@ const go = (page, path) => page.evaluate(p => { history.pushState({}, '', p); di
 }
 
 await browser.close();
+await site?.close();
 finish();
