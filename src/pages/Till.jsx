@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { useHint } from '../lib/hints.js'
 import { detailsLine, detailsTitle } from '../lib/details.js'
 import { GST_HOW } from '../lib/gst.js'
 import { useOutletContext, useLocation, useNavigate, Link } from 'react-router-dom'
@@ -225,6 +226,7 @@ export default function Till() {
   const canCamera = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
 
   // The item box: typing, matches, scans (lib/useItemSearch.js).
+  const tr = useHint()
   const search = useItemSearch({ onFound: addItem, onMiss: refocusSelected, paused: !!(paying || receipt || keeping) })
   const { query, setQuery, results, setResults, noMatch, busy, find } = search
 
@@ -299,7 +301,7 @@ export default function Till() {
     const typed = await askText('Money off the whole bill', billDiscountPaise ? String(billDiscountPaise / 100) : '', {
       note: `In rupees. End with % for a percentage — 10% of ${rupees(afterOffers)}${totals.offersPaise > 0 ? ' (after offers)' : ''} is ${rupees(Math.round(afterOffers / 10))}.`,
       // Clothes on the bill (16 Dec): the money off can move a piece from 18% to 5% GST. Said where it happens.
-      ...(lines.some(l => l.taxSlabbed) ? { hint: GST_HOW } : {}),
+      ...(lines.some(l => l.taxSlabbed) ? { hint: tr(GST_HOW) } : {}),
       placeholder: '0',
       inputMode: 'decimal',
       confirmLabel: 'Take it off'

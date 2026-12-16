@@ -1,4 +1,5 @@
 import { HEADING, COMPOSITION_DECLARATION, kindOf, stateOf } from '../lib/gst.js'
+import { useHint } from '../lib/hints.js'
 import { GST_HOW } from '../lib/gst.js'
 import { usePageFit } from '../lib/printPage.js'
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -358,6 +359,7 @@ function BillTotal({ sale, change }) {
 
 /** The bill on screen: its items, the money, how it was paid, and where a kept order stands. Read from what was saved. */
 function BillOnScreen({ sale, banner = true }) {
+  const tr = useHint()
   const tax = kindOf(sale) === 'TAX_INVOICE'
   const offers = sale.offersPaise ?? 0
   const byHand = sale.discountPaise - offers
@@ -392,7 +394,7 @@ function BillOnScreen({ sale, banner = true }) {
     sale.roundOffPaise !== 0 && { label: 'Round off', value: rupees(sale.roundOffPaise), soft: true },
     { label: 'Total', value: rupees(sale.totalPaise), strong: true },
     // A garment in the ₹2,625–₹2,950 band (16 Dec): why it is at 18%, and how the rate works.
-    ...sale.lines.filter(l => l.taxNote).map(l => ({ label: 'GST', hint: `${l.taxNote} ${GST_HOW}`, value: '', soft: true }))
+    ...sale.lines.filter(l => l.taxNote).map(l => ({ label: 'GST', hint: `${l.taxNote} ${tr(GST_HOW)}`, value: '', soft: true }))
   ]
 
   return (

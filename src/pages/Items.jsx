@@ -1,4 +1,5 @@
 import { cloneElement, useState } from 'react'
+import { useHint } from '../lib/hints.js'
 import { GST_HOW } from '../lib/gst.js'
 import { Link, useOutletContext } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -192,7 +193,7 @@ export default function Items() {
                 <div style={s.right}>
                   <b>{rupees(i.pricePaise)}</b>
                   <span style={s.muted}>
-                    {i.taxSlabbed ? <span title={GST_HOW}>5% or 18% GST by price</span> : `${i.taxRate}% GST`}{i.qty === null || i.qty === undefined ? ' · not counted' : i.qty <= 0 ? ' · none left' : ` · ${i.qty} left`}
+                    {i.taxSlabbed ? <SlabRate /> : `${i.taxRate}% GST`}{i.qty === null || i.qty === undefined ? ' · not counted' : i.qty <= 0 ? ' · none left' : ` · ${i.qty} left`}
                   </span>
                 </div>
                 {!i.active && <span className="chip warn">not on sale</span>}
@@ -224,7 +225,14 @@ export default function Items() {
  * accessible name -- "Code On the tag. A scan looks this up." -- which is a mouthful for anyone
  * using a screen reader and ambiguous for anything matching on names.
  */
-function Field({ label, hint, children }) {
+function SlabRate() {
+  const tr = useHint()
+  return <span title={tr(GST_HOW)}>{tr('5% or 18% GST by price')}</span>
+}
+
+function Field({ label, hint: english, children }) {
+  const tr = useHint()
+  const hint = english && tr(english)
   const id = `f-${label.toLowerCase().replace(/[^a-z]+/g, '-')}`
   return (
     <div style={s.field}>

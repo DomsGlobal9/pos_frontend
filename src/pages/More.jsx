@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useHint } from '../lib/hints.js'
 import { useOutletContext } from 'react-router-dom'
 import { tillToken, tillClosed, personOut } from '../lib/session.js'
 import { closeThisTill } from '../lib/api.js'
@@ -32,6 +33,7 @@ const ROWS = [
 ]
 
 export default function More() {
+  const tr = useHint()
   const { shop } = useOutletContext() ?? {}
 
   return (
@@ -75,7 +77,7 @@ export default function More() {
                 <span style={s.icon}><row.Icon size={18} aria-hidden="true" /></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={s.label}>{row.label}</div>
-                  <div style={s.muted}>{row.hint}</div>
+                  <div style={s.muted}>{tr(row.hint)}</div>
                 </div>
                 <ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--ink-soft)' }} />
               </Link>
@@ -84,7 +86,7 @@ export default function More() {
                 <span style={s.icon}><row.Icon size={18} aria-hidden="true" /></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={s.label}>{row.label}</div>
-                  <div style={s.muted}>{row.hint}</div>
+                  <div style={s.muted}>{tr(row.hint)}</div>
                 </div>
                 <span style={s.badge}>{row.phase}</span>
               </div>

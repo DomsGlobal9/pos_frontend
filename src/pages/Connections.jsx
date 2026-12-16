@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { useHint } from '../lib/hints.js'
 import { useOutletContext } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
@@ -57,7 +58,9 @@ export default function Connections() {
   )
 }
 
-function Section({ Icon, title, hint, action, children }) {
+function Section({ Icon, title, hint: english, action, children }) {
+  const tr = useHint()
+  const hint = typeof english === 'function' ? english(tr) : tr(english)
   return (
     <section style={s.card}>
       <div style={s.headRow}>
@@ -131,7 +134,7 @@ function Boutique() {
   const paused = link.paused
 
   return (
-    <Section Icon={Store} title="The Boutique app" hint={`Bills retail pieces at its own ${link.counter}, through this shop's bills and stock.${link.lastCallAt ? ` Last used ${when(link.lastCallAt)}.` : ''}`}
+    <Section Icon={Store} title="The Boutique app" hint={tr => tr('Bills retail pieces at its own {counter}, through this shop\'s bills and stock.', { counter: link.counter }) + (link.lastCallAt ? ` ${tr('Last used {when}.', { when: when(link.lastCallAt) })}` : '')}
       action={paused
         ? <button style={s.primary} disabled={busy} onClick={() => change({ active: true }, 'Boutique app billing again.')}>Resume</button>
         : <button style={s.danger} disabled={busy} onClick={pause}>Pause</button>}>
@@ -459,7 +462,7 @@ function Export() {
   }
 
   return (
-    <Section Icon={ReceiptIndianRupee} title="Sales for your accountant" hint="Every bill and credit note with the GST split. Excel has four sheets: bills, GST by rate, HSN summary (for GSTR-1), days.">
+    <Section Icon={ReceiptIndianRupee} title="Sales for your accountant" hint="Every bill and credit note with the GST split. Excel has six sheets: bills, GST by rate, HSN summary (for GSTR-1), items sold, days and gift vouchers.">
       <div style={s.dates}>
         <label style={s.label}>From<DateField value={from} max={today} onChange={e => setFrom(e.target.value)} aria-label="From" /></label>
         <label style={s.label}>To<DateField value={to} max={today} onChange={e => setTo(e.target.value)} aria-label="To" /></label>

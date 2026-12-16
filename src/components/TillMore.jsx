@@ -1,4 +1,5 @@
 import { askYesNo } from './Ask.jsx'
+import { useHint } from '../lib/hints.js'
 import Kbd from './Kbd.jsx'
 import useEscape from '../lib/useEscape.js'
 import { rupees } from '../lib/api.js'
@@ -70,7 +71,8 @@ export default function TillMore({ s, stacked, lines, totals, shop, couponCode, 
 
 function OnEscape({ run }) { useEscape(run); return null }
 
-function MoreItemOf({ s, label, hint, onClick, danger = false, keys }) {
+function MoreItemOf({ s, label, hint: english, onClick, danger = false, keys }) {
+  const hint = useHint()(english)
   return (
     <button type="button" onClick={onClick} aria-label={label} title={hint} aria-keyshortcuts={keys}
       style={{ ...s.moreItem, ...(danger ? s.moreItemDanger : {}), ...(keys ? { position: 'relative', paddingRight: 52 } : {}) }}>
