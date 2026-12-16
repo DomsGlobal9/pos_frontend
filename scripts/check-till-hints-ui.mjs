@@ -41,6 +41,22 @@ try {
     ok(`${l}: More's hints change at once`, t.includes(maps[l][EN]) && !t.includes(EN));
     ok(`${l}: the names stay English`, t.includes('Payments to check') && t.includes('Reports'));
   }
+  // The buttons on More itself (16 Dec).
+  const btn = (l) => page.locator(`.lang-row [data-lang="${l}"]`);
+  ok('More has the five language buttons', (await page.locator('.lang-row [data-lang]').count()) === 5);
+  await btn('te').click(); await page.getByText(maps.te[EN]).waitFor({ timeout: 5000 }).catch(() => {});
+  ok('pressing తెలుగు changes the hints', (await body()).includes(maps.te[EN]) && (await btn('te').getAttribute('aria-checked')) === 'true');
+  ok('...with the gliding bead and the write-in', (await page.locator('.lang-bead.glide').count()) === 1 && (await page.locator('.more-tiles .hint-ink').count()) > 0);
+  ok('...and the sign-out explanation too', (await body()).includes(maps.te['The till stays open; the next person picks their name and enters their PIN.']));
+  await page.reload({ waitUntil: 'networkidle' });
+  ok('a reload keeps it, and the Help Center shares it', (await btn('te').getAttribute('aria-checked')) === 'true' && (await page.evaluate(() => localStorage.getItem('scaleezy_help_lang'))) === 'te');
+  for (const [w, h, name] of [[390, 844, 'phone'], [768, 1024, 'tablet']]) {
+    await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
+    ok(`More on a ${name}: nothing spills sideways`, !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
+  }
+  await page.screenshot({ path: process.env.SHOT ?? 'more-lang.png' });
+  await page.setViewportSize({ width: 1366, height: 900 });
+  await btn('kn').click();
   await page.goto(`${WEB}/sell`, { waitUntil: 'networkidle' });
   await page.getByLabel('Find an item').fill('COT-011'); await page.getByLabel('Find an item').press('Enter');
   await page.getByRole('button', { name: 'Remove Cotton saree' }).first().waitFor({ timeout: 10_000 });

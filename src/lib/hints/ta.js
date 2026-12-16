@@ -1,5 +1,7 @@
 // The till's short explanations, keyed by the English sentence (lib/hints.js).
 export default {
+  "The till stays open; the next person picks their name and enters their PIN.": "டில் திறந்தே இருக்கும்; அடுத்தவர் தன் பெயரைத் தேர்ந்தெடுத்து PIN போடுவார்.",
+  "For the end of the day, or a device you are leaving: it needs the owner's or a manager's password again.": "நாள் முடிவில், அல்லது விட்டுச்செல்லும் சாதனத்துக்கு: மீண்டும் உரிமையாளர் அல்லது மேலாளரின் பாஸ்வேர்ட் தேவை.",
   "Take an amount or a percent off the whole bill.": "முழு பில்லிலிருந்து ஒரு தொகை அல்லது சதவீதத்தைக் குறையுங்கள்.",
   "Clothes: 5% if one piece is ₹2,500 or less before GST, 18% above. A discount can lower the rate. Sarees and cloth: always 5%.": "ஆடைகள்: ஒரு பீஸ் GST-க்கு முன் ₹2,500 அல்லது குறைவாக இருந்தால் 5%, அதற்கு மேல் 18%. தள்ளுபடி விகிதத்தைக் குறைக்கலாம். புடவைகளும் துணியும்: எப்போதும் 5%.",
   "5% or 18% GST by price": "விலையைப் பொறுத்து 5% அல்லது 18% GST",

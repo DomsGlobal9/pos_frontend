@@ -26,8 +26,11 @@ export function useHint() {
     LOAD[lang]().then(m => { loaded[lang] = m.default; if (alive) setWords(m.default) }).catch(() => { /* offline: English */ })
     return () => { alive = false }
   }, [lang])
-  return useCallback((text, vars) => {
+  const say = useCallback((text, vars) => {
     const said = (lang !== 'en' && words?.[text]) || text
     return vars ? said.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '') : said
   }, [lang, words])
+  // The language actually on screen (English until a language's words arrive), and whether it changed here.
+  say.lang = lang !== 'en' && words ? lang : 'en'
+  return say
 }

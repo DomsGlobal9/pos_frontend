@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useHint } from '../lib/hints.js'
+import LangButtons from '../components/LangButtons.jsx'
+import { useRef } from 'react'
 import { useOutletContext } from 'react-router-dom'
 import { tillToken, tillClosed, personOut } from '../lib/session.js'
 import { closeThisTill } from '../lib/api.js'
@@ -34,11 +36,17 @@ const ROWS = [
 
 export default function More() {
   const tr = useHint()
+  // The words write themselves in when the language changes, never on opening.
+  const opened = useRef(tr.lang)
+  const changed = useRef(false)
+  if (tr.lang !== opened.current) changed.current = true
+  const ink = changed.current ? 'hint-ink' : undefined
   const { shop } = useOutletContext() ?? {}
 
   return (
     <div className="screen">
       <div className="screen-head"><h1>More</h1></div>
+      <LangButtons />
 
       {/* SIGN OUT (25 Nov, owner: "there is no sign-out button"): both ways, said plainly, at the TOP of More (it sat under 13 rows). */}
       {shop?.shop && (
@@ -51,7 +59,7 @@ export default function More() {
               <button type="button" style={s.signOutBtn} onClick={() => personOut()}>
                 <LogOut size={17} aria-hidden="true" /> Sign out{shop.cashier?.name ? ` ${shop.cashier.name}` : ''}
               </button>
-              <span style={s.muted}>The till stays open; the next person picks their name and enters their PIN.</span>
+              <span key={tr.lang} className={ink} style={s.muted}>{tr("The till stays open; the next person picks their name and enters their PIN.")}</span>
               <button type="button" className="btn-quiet danger" style={s.signOutBtn} onClick={async () => {
                 if (!await askYesNo('Close the till on this device?', { note: 'Everyone is signed out here. An owner or manager will need their password to open it again.', confirmLabel: 'Close the till', danger: true })) return
                 try { await closeThisTill() } catch { /* closing here is what matters */ }
@@ -59,7 +67,7 @@ export default function More() {
               }}>
                 <Power size={17} aria-hidden="true" /> Close the till on this device
               </button>
-              <span style={s.muted}>For the end of the day, or a device you are leaving: it needs the owner's or a manager's password again.</span>
+              <span key={`c-${tr.lang}`} className={ink} style={s.muted}>{tr("For the end of the day, or a device you are leaving: it needs the owner's or a manager's password again.")}</span>
             </div>
           )}
         </section>
@@ -77,7 +85,7 @@ export default function More() {
                 <span style={s.icon}><row.Icon size={18} aria-hidden="true" /></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={s.label}>{row.label}</div>
-                  <div style={s.muted}>{tr(row.hint)}</div>
+                  <div key={tr.lang} className={ink} style={s.muted}>{tr(row.hint)}</div>
                 </div>
                 <ChevronRight size={18} aria-hidden="true" style={{ color: 'var(--ink-soft)' }} />
               </Link>
@@ -86,7 +94,7 @@ export default function More() {
                 <span style={s.icon}><row.Icon size={18} aria-hidden="true" /></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={s.label}>{row.label}</div>
-                  <div style={s.muted}>{tr(row.hint)}</div>
+                  <div key={tr.lang} className={ink} style={s.muted}>{tr(row.hint)}</div>
                 </div>
                 <span style={s.badge}>{row.phase}</span>
               </div>
