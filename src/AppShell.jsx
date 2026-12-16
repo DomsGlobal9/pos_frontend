@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { health, loadShop, whoAmI, loadInventoryLink } from './lib/api.js'
 import { useDevice, isTouchFirst } from './lib/useMedia.js'
 import NavBar from './components/NavBar.jsx'
+import { useTillKeys } from './lib/useTillKeys.js'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import PageLoading from './components/PageLoading.jsx'
 import ScreenBoundary from './components/ScreenBoundary.jsx'
@@ -71,6 +72,8 @@ export default function AppShell() {
 
   // A scan on any screen opens Sell with the item in (8 Dec). Only once someone is at the till. lib/useScanAnywhere.js.
   useScanAnywhere({ on: gate === 'ok' })
+  // Sell's keys on every screen (16 Dec): F2, F3, F4, F8, F9, F10 open Sell and do it there. lib/useTillKeys.js.
+  useTillKeys({ on: gate === 'ok' })
 
   const { items: waiting } = useOutbox()
   const { data: status, isError: unreachable, refetch: recheck } = useQuery({

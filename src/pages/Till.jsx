@@ -350,6 +350,18 @@ export default function Till() {
     window.addEventListener('keydown', on)
     return () => window.removeEventListener('keydown', on)
   }, [])
+  // A key pressed on another screen (lib/useTillKeys.js): do it here once the bill is back. F2 on an empty bill
+  // just opens Sell, which is what a cashier pressing it on Home wants.
+  const keyedIn = useRef(null)
+  useEffect(() => {
+    const key = location.state?.key
+    if (!key || keyedIn.current === location.key) return
+    keyedIn.current = location.key
+    // Not cancelled when the address is tidied just below: that re-runs this effect, and the key would be lost.
+    setTimeout(() => keys.current?.({ key, preventDefault() {} }), 60)
+    navigate('/sell', { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.state])
 
   const setQty = (id, qty) =>
     setLines(current => qty <= 0

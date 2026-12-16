@@ -1,5 +1,4 @@
-import { useEffect } from 'react'
-import { Link, useNavigate, useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { useQuery } from '../lib/query.js'
 import { ScanBarcode, Wallet, ClipboardList, ChevronRight, Search, Users, ShieldAlert } from 'lucide-react'
 import { homeSummary, rupees } from '../lib/api.js'
@@ -24,23 +23,13 @@ import Kbd from '../components/Kbd.jsx'
 export default function Home() {
   const { device } = useOutletContext() ?? {}
   const wide = device && !isTouchFirst(device)
-  const navigate = useNavigate()
   const { data, isLoading, isError } = useQuery({
     queryKey: ['home'],
     queryFn: homeSummary,
     refetchInterval: 60_000
   })
 
-  // F2 is "the next step" everywhere at the till: here it starts a sale, on Sell it takes the payment.
-  useEffect(() => {
-    const on = (e) => {
-      if (e.key !== 'F2' || document.querySelector('[role="dialog"]')) return
-      e.preventDefault()
-      navigate('/sell')
-    }
-    window.addEventListener('keydown', on)
-    return () => window.removeEventListener('keydown', on)
-  }, [navigate])
+  // F2 here starts a sale: every till key on every screen opens Sell (lib/useTillKeys.js, 16 Dec).
 
   const newSale = (extra) => (
     <Link to="/sell" className={`new-sale ${extra}`} aria-keyshortcuts="F2">

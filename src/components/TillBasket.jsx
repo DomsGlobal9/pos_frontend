@@ -7,7 +7,7 @@ function Head({ lines, s }) {
   const items = lines.reduce((sum, l) => sum + (isMeasured(l.unit) ? 1 : l.qty), 0)
   return (
     <div style={s.basketHead}>
-      <h2 style={s.basketTitle}>This bill</h2>
+      <h2 style={s.basketTitle}>Bill</h2>
       <span style={s.muted}>{lines.length} {lines.length === 1 ? 'line' : 'lines'} · {items} {items === 1 ? 'item' : 'items'}</span>
     </div>
   )
