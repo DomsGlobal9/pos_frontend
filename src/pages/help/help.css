@@ -315,7 +315,8 @@ html[data-theme='dark'] .hp-box-warning .hp-box-title { color: #fcd34d; }
 .hp-lang:focus-visible { outline: 2px solid var(--accent, #164b1e); outline-offset: 2px; }
 .hp-bead { position: absolute; left: 0; top: 0; border-radius: 999px; pointer-events: none;
   background: color-mix(in srgb, var(--brand, #a6d92b) 24%, transparent); border: 1px solid var(--accent, #164b1e); }
-.hp-bead.glide { transition: transform 300ms cubic-bezier(.16, 1, .3, 1), width 300ms cubic-bezier(.16, 1, .3, 1); }
+/* Transform only (Inventory, 16 Dec): smooth while the new script is laid out. */
+.hp-bead.glide { transition: transform 300ms cubic-bezier(.16, 1, .3, 1); will-change: transform; }
 .hp-ink > :is(h1, .hp-lead, .hp-chips), .hp-ink .hp-body > :not(ol):not(ul), .hp-ink .hp-body li { animation: hp-ink 300ms cubic-bezier(.16, 1, .3, 1) both; }
 .hp-ink .hp-body > :nth-child(2), .hp-ink .hp-body li:nth-child(2), .hp-ink > .hp-lead { animation-delay: 30ms; }
 .hp-ink .hp-body > :nth-child(3), .hp-ink .hp-body li:nth-child(3), .hp-ink > .hp-chips { animation-delay: 60ms; }
@@ -326,8 +327,9 @@ html[data-theme='dark'] .hp-box-warning .hp-box-title { color: #fcd34d; }
 .hp-ink .hp-body > :nth-child(8), .hp-ink .hp-body li:nth-child(8) { animation-delay: 210ms; }
 .hp-ink .hp-body > :nth-child(n+9), .hp-ink .hp-body li:nth-child(n+9) { animation-delay: 240ms; }
 @keyframes hp-ink {
-  from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-4px); }
-  to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; }
+  /* -24px on the left: a list line's bullet sits outside its box and must not stay clipped away. */
+  from { opacity: 0; clip-path: inset(0 100% 0 -24px); transform: translateX(-4px); }
+  to { opacity: 1; clip-path: inset(0 0 0 -24px); transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hp-bead.glide { transition: none; }

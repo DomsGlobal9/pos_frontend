@@ -39,6 +39,8 @@ try {
     && (await page.locator('.hp-ink h1').evaluate(el => getComputedStyle(el).animationName)) === 'hp-ink');
   await page.waitForTimeout(500);
   ok('Telugu: the page is in Telugu', (await title()) === TITLES.te);
+  ok('...list bullets still show after the change (the write-in leaves 24px left of each line)',
+    (await page.locator('.hp-ink .hp-body li').first().evaluate(el => getComputedStyle(el).clipPath)).replace(/0%/g, '0px') === 'inset(0px 0px 0px -24px)');
   ok('...the bead is on Telugu', (await beadX()) > x0);
   ok('...screen names stay English', (await page.locator('.hp-body').innerText()).includes('Take payment'));
   eq('the choice is kept, in the key Inventory uses', await page.evaluate(() => localStorage.getItem('scaleezy_help_lang')), 'te');
