@@ -40,7 +40,7 @@ export default function HelpLayout() {
     setLangState(code);
     try { localStorage.setItem(LANG_KEY, code); } catch { /* storage unavailable */ }
     // Everything open in this tab follows (Inventory's pop-ups listen for the same).
-    window.dispatchEvent(new CustomEvent('scaleezy-help-lang', { detail: code }));
+    window.dispatchEvent(new CustomEvent('scaleezy:help-lang', { detail: code }));
   }, []);
 
   // One choice everywhere (16 Dec): another tab, or Inventory's pop-ups in this one, changing it moves this too.
@@ -48,8 +48,8 @@ export default function HelpLayout() {
     const fromStorage = (e) => { if (e.key === LANG_KEY && e.newValue && LANGUAGES.some(l => l.code === e.newValue)) setLangState(e.newValue); };
     const fromHere = (e) => { if (LANGUAGES.some(l => l.code === e.detail)) setLangState(e.detail); };
     window.addEventListener('storage', fromStorage);
-    window.addEventListener('scaleezy-help-lang', fromHere);
-    return () => { window.removeEventListener('storage', fromStorage); window.removeEventListener('scaleezy-help-lang', fromHere); };
+    window.addEventListener('scaleezy:help-lang', fromHere);
+    return () => { window.removeEventListener('storage', fromStorage); window.removeEventListener('scaleezy:help-lang', fromHere); };
   }, []);
 
   // A language's pages are fetched when it is chosen; the page redraws in it once they are in.
