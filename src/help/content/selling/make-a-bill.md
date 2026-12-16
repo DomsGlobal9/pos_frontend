@@ -100,6 +100,7 @@ That is on purpose: the bill being made is kept on the till until it is complete
 :::
 
 :::note Keys, on a computer
-**F2** take payment · **F3** search · **F4** add customer · **F8** discount · **F9** park the bill. **Esc** closes
+**F2** take payment · **F3** search · **F4** add customer · **F8** discount · **F9** park the bill · **F10** parked bills.
+They work on every screen: pressed on Home, Bills or Customers, they open Sell and do it there. **Esc** closes
 whatever is open. The keys do nothing while a box is open, so nothing happens behind it.
 :::

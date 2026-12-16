@@ -36,3 +36,9 @@ A ₹3,000 saree with a ₹300 offer, and a 10% discount in a shop whose limit i
 the customer pays ₹2,430. A percent is always of what the offers left, and the bill prints it that way:
 **Offers −₹300**, then **Discount 10% (on ₹2,700) −₹270**. The GST is worked out on what was charged.
 :::
+
+:::tip A discount can lower the GST on clothes
+Readymade clothes pay 5% GST if one piece is ₹2,500 or less before GST, and 18% above. The till rates each piece after
+every discount, so a ₹3,000 kurta with ₹600 off is ₹2,400 and pays 5%. Sarees and cloth sold by the metre always pay 5%.
+The discount box says this whenever the bill has clothes. See [Which bill the till prints](/help/gst/which-bill).
+:::
