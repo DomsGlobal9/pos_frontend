@@ -1,3 +1,4 @@
+import { pieceRate, slabOf } from './gst.js'
 /**
  * The basket the cashier is building, held in the browser.
  *
@@ -47,7 +48,12 @@ export function lineTotal(line, offers) {
 export function estimatedTaxablePaise(lines, offers, totalPaise) {
   const gross = lines.reduce((n, l) => n + lineTotal(l, offers), 0)
   if (gross <= 0) return 0
-  const taxable = lines.reduce((n, l) => n + lineTotal(l, offers) * 100 / (100 + Number(l.taxRate ?? 0)), 0)
+  // A readymade garment's rate goes by the price of one piece (16 Dec): 5% or 18%, as the server will charge it.
+  const rateOf = (l) => {
+    const slab = slabOf(l)
+    return slab && l.qty > 0 && Number(l.taxRate) > 0 ? pieceRate(lineTotal(l, offers) / l.qty, slab) : Number(l.taxRate ?? 0)
+  }
+  const taxable = lines.reduce((n, l) => n + lineTotal(l, offers) * 100 / (100 + rateOf(l)), 0)
   return Math.round(totalPaise * taxable / gross)
 }
 

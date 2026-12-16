@@ -28,6 +28,29 @@ Open the bill:
 
 The link opens the bill on the customer's own phone, any time — without your till.
 
+## Print each bill by itself
+
+A till with a receipt printer can print every bill the moment the sale is completed, with nobody pressing Print.
+The printed one is the original; any later print of it says DUPLICATE.
+
+1. A manager opens **More → Devices**, presses **Change** on that till, chooses **Print each bill by itself**, and
+   presses **Save**.
+2. On that computer, make the receipt printer Windows' default printer: **Settings → Bluetooth & devices →
+   Printers & scanners**, turn off **Let Windows manage my default printer**, open the receipt printer and press
+   **Set as default**.
+3. So that Chrome prints straight away instead of showing its print box, open the POS from a shortcut made for it:
+   right-click the desktop, **New → Shortcut**, and for its location type
+
+   `"C:\Program Files\Google\Chrome\Application\chrome.exe" --kiosk-printing --app=https://pos.scaleezy.com`
+
+   (with the address you open the POS at). Name it **POS**. Close every Chrome window, then open the POS from this
+   shortcut from now on.
+
+:::tip Still seeing the print box?
+Chrome reads the shortcut only when it starts. If any Chrome window was already open, close all of them (check
+the taskbar's hidden icons too) and open the POS from the shortcut again.
+:::
+
 :::note Which number sends it
 **More → Settings → WhatsApp** shows the shop's number the till sends from. Anyone at the till can link
 it there with **Link your WhatsApp**: on the shop's phone, open WhatsApp → Linked devices → Link a device

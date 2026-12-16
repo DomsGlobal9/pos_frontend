@@ -1,4 +1,5 @@
 import { HEADING, COMPOSITION_DECLARATION, kindOf, stateOf } from '../lib/gst.js'
+import { GST_HOW } from '../lib/gst.js'
 import { usePageFit } from '../lib/printPage.js'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
@@ -11,7 +12,7 @@ import { api, rupees, inr, markPrinted, messageFor, sendReceiptWhatsApp } from '
 import { newOnceKey } from '../lib/basket.js'
 import { qtyText, perUnitPaise, unitOfLine } from '../lib/units.js'
 import { waLink } from '../lib/whatsapp.js'
-import { checkIn, paperWidthMm } from '../lib/device.js'
+import { checkIn, paperWidthMm, autoPrint } from '../lib/device.js'
 import Kbd from './Kbd.jsx'
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api/v1'
@@ -162,6 +163,27 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [publicView])
+
+  /*
+   * PRINTED BY ITSELF (16 Dec, owner: "when a printer is connected it should print automatically"). On a till a
+   * manager set to print each bill (Devices), the original goes to the printer the moment the sale is completed --
+   * through Print, so it is copy 1 and every later paper says DUPLICATE. Only on the screen right after a sale (onDone),
+   * only a bill never printed, and once: opening it again from Bills never prints it again.
+   */
+  const autoPrinted = useRef(null)
+  useEffect(() => {
+    if (publicView || !onDone || autoPrinted.current === sale.id || !autoPrint() || (sale.printCount ?? 0) > 0) return
+    // A moment for the bill to draw, so what reaches the printer is the finished receipt. Marked only as it prints: a
+    // timer called off (the screen drawn twice) must leave the next one free to print it.
+    const t = setTimeout(() => {
+      if (autoPrinted.current === sale.id) return
+      autoPrinted.current = sale.id
+      printNow.current()
+    }, 300)
+    return () => clearTimeout(t)
+    // Once per bill: the screen draws again right after a sale (a new onDone each time), and that must not call it off.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sale.id])
 
   // Before the first press, fall back to what the bill already knows: opening a bill that has been
   // printed twice should not look like a fresh original.
@@ -368,7 +390,9 @@ function BillOnScreen({ sale, banner = true }) {
       ? { label: `IGST ${g.rate}%`, value: rupees(g.igst), soft: true }
       : { label: `GST ${g.rate}%`, hint: `CGST ${rupees(g.cgst)} + SGST ${rupees(g.sgst)}`, value: rupees(g.cgst + g.sgst), soft: true }) : []),
     sale.roundOffPaise !== 0 && { label: 'Round off', value: rupees(sale.roundOffPaise), soft: true },
-    { label: 'Total', value: rupees(sale.totalPaise), strong: true }
+    { label: 'Total', value: rupees(sale.totalPaise), strong: true },
+    // A garment in the ₹2,625–₹2,950 band (16 Dec): why it is at 18%, and how the rate works.
+    ...sale.lines.filter(l => l.taxNote).map(l => ({ label: 'GST', hint: `${l.taxNote} ${GST_HOW}`, value: '', soft: true }))
   ]
 
   return (
@@ -543,6 +567,8 @@ function SheetTotals({ sale }) {
     {sale.roundOffPaise !== 0 && (
       <div style={s.line}><span>Round off</span><span>{rupees(sale.roundOffPaise)}</span></div>
     )}
+    {/* Why a garment is at 18% though it looks under ₹2,500 (16 Dec): the same sentence Inventory's bill prints. */}
+    {sale.lines.filter(l => l.taxNote).map(l => <p key={`n-${l.id}`} className="bill-note" style={{ margin: '4px 0 0', fontSize: 10.5, lineHeight: 1.35 }}>{l.taxNote}</p>)}
 
     <Rule />
 

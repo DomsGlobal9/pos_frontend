@@ -42,3 +42,16 @@ A ₹3,000 cotton saree with a ₹300 offer, 5% GST: line ₹2,700 · **Taxable 
 
 Your shop's GSTIN and registration are set in Inventory. See Inventory's guide:
 [Shop details](https://inventory.scaleezy.com/help/settings/shop-details).
+
+## GST on readymade clothes
+
+Since 22 September 2025, the GST on a readymade garment depends on its price: **5% if one piece is ₹2,500 or
+less before GST, 18% above.** Sarees, fabric and cloth by the metre stay at **5%** whatever the price.
+
+- The till works it out for **each piece**, after every discount: the line's own offer and its share of a
+  discount on the whole bill. So a discount can lower the rate: a ₹3,000 kurta with ₹600 off is ₹2,400, and 5%.
+- Three pieces on one line are rated one piece at a time: three ₹2,000 kurtas are 5% each.
+- Prices at the till include GST. A piece priced between **₹2,625 and ₹2,950** comes to more than ₹2,500 before
+  GST at 5%, so it is charged **18%**, and the bill says so in a line under the tax.
+- Which items follow this rule is set in Inventory (stitched items). On **More → Items** they show
+  **5% or 18% GST by price**.

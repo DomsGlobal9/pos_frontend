@@ -28,6 +28,8 @@ if (!memo?.id) {
 export const deviceId = () => memo.id
 /** The paper this device prints on. Set by a manager on the Devices screen; 80 mm until then. */
 export const paperWidthMm = () => memo.paperWidthMm ?? 80
+/** Whether this device prints each bill by itself after a sale (16 Dec). Set by a manager on Devices; off until then. */
+export const autoPrint = () => memo.autoPrint === true
 
 /** What this browser can do, in the plain terms the Devices screen shows. */
 export function capabilities() {
@@ -61,8 +63,10 @@ export async function checkIn({ printed = false } = {}) {
       ...(printed ? { printed: true } : {})
     })
     const d = data?.data
-    if (d?.paperWidthMm && d.paperWidthMm !== memo.paperWidthMm) {
-      memo = { ...memo, paperWidthMm: d.paperWidthMm }
+    // What a manager set for this device on the Devices screen: kept here, so it holds offline too.
+    const next = { ...memo, ...(d?.paperWidthMm ? { paperWidthMm: d.paperWidthMm } : {}), ...(typeof d?.autoPrint === 'boolean' ? { autoPrint: d.autoPrint } : {}) }
+    if (next.paperWidthMm !== memo.paperWidthMm || next.autoPrint !== memo.autoPrint) {
+      memo = next
       write(memo)
     }
   } catch { /* the next check-in will do */ }

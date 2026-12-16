@@ -5,7 +5,7 @@ import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
 import { Monitor, Smartphone, Camera, Printer, Circle } from 'lucide-react'
 import { loadDevices, updateDevice, messageFor } from '../lib/api.js'
-import { deviceId } from '../lib/device.js'
+import { deviceId, checkIn } from '../lib/device.js'
 import { BackButton } from '../components/NavLinks.jsx'
 
 /**
@@ -26,6 +26,8 @@ export default function Devices() {
   async function save(id, body) {
     try {
       await updateDevice(id, body)
+      // Changed on this very device: it takes the new paper and print setting now, not at its next check-in.
+      if (id === deviceId()) await checkIn()
       toast.success('Saved.')
       queryClient.invalidateQueries({ queryKey: ['devices'] })
       setEditing(null)
@@ -62,7 +64,7 @@ export default function Devices() {
                   <span className={`chip${d.online ? ' good' : ''}`}>
                     <Circle size={8} fill="currentColor" aria-hidden="true" /> {d.online ? 'Online' : `Last seen ${ago(d.lastSeenAt)}`}
                   </span>
-                  <span className="chip"><Printer size={12} aria-hidden="true" /> {d.paperWidthMm} mm{d.lastPrintedAt ? ` · printed ${ago(d.lastPrintedAt)}` : ''}</span>
+                  <span className="chip"><Printer size={12} aria-hidden="true" /> {d.paperWidthMm} mm{d.autoPrint ? ' · prints each bill' : ''}{d.lastPrintedAt ? ` · printed ${ago(d.lastPrintedAt)}` : ''}</span>
                   <span className="chip"><Camera size={12} aria-hidden="true" /> {d.capabilities?.camera ? 'Camera' : 'No camera'}</span>
                 </div>
                 {/* Under the details, not beside them (17 Nov): beside, it squeezed the chips one to a line on a phone. */}
@@ -84,6 +86,7 @@ function Edit({ device, counters, onSave, onCancel }) {
   const [name, setName] = useState(device.name)
   const [counterId, setCounterId] = useState(device.counter?.id ?? '')
   const [paper, setPaper] = useState(device.paperWidthMm)
+  const [auto, setAuto] = useState(device.autoPrint === true)
   return (
     <div style={s.edit}>
       <label style={s.label}>Name<input value={name} onChange={e => setName(e.target.value)} aria-label="Device name" /></label>
@@ -95,8 +98,14 @@ function Edit({ device, counters, onSave, onCancel }) {
       <div style={s.chips} role="group" aria-label="Paper width">
         {[80, 58].map(w => <button key={w} type="button" aria-pressed={paper === w} style={s.small} onClick={() => setPaper(w)}>{w} mm paper</button>)}
       </div>
+      {/* 16 Dec (owner): a till with a printer prints each bill by itself. A browser cannot see the printer, so it is said here. */}
+      <div style={s.chips} role="group" aria-label="When bills print">
+        <button type="button" aria-pressed={auto} style={s.small} onClick={() => setAuto(true)}>Print each bill by itself</button>
+        <button type="button" aria-pressed={!auto} style={s.small} onClick={() => setAuto(false)}>Only when Print is pressed</button>
+      </div>
+      {auto && <p style={s.muted}>Chrome shows its print box each time unless this till opens the POS from the print shortcut. See Help → Bills and reprints.</p>}
       <div style={s.chips}>
-        <button style={s.primary} onClick={() => onSave({ name, counterId: counterId || null, paperWidthMm: paper })}>Save</button>
+        <button style={s.primary} onClick={() => onSave({ name, counterId: counterId || null, paperWidthMm: paper, autoPrint: auto })}>Save</button>
         <button onClick={onCancel}>Cancel</button>
       </div>
     </div>

@@ -24,3 +24,23 @@ export const stateOf = (gstin) => {
 
 /** Rule 46: an unregistered customer's name and address are needed on a tax invoice of this taxable value or more. */
 export const LARGE_B2C_PAISE = 5_000_000
+
+/**
+ * GST ON READYMADE CLOTHES (16 Dec, owner: "fix gst and all and add how it works wherever needed").
+ *
+ * The rate of a stitched piece depends on its price: 5% if ONE piece is Rs 2,500 or less before GST, 18% above
+ * (from 22 Sep 2025), worked out after every discount. The server decides it (services/money pieceRate, Inventory's
+ * own rule); this is the same rule for what the screen estimates, and the words the screens say -- the same words
+ * Inventory's screens use.
+ */
+export const GST_HOW = 'Clothes: 5% if one piece is ₹2,500 or less before GST, 18% above. A discount can lower the rate. Sarees and cloth: always 5%.'
+
+/** The rate of one piece at this price (GST included), as the server works it out. */
+export function pieceRate(netPerPiecePaise, slab) {
+  return Math.round(netPerPiecePaise * 100 / (100 + slab.lowRate)) <= slab.thresholdPaise ? slab.lowRate : slab.highRate
+}
+
+/** The slab an item or basket line carries, when it is a readymade garment sold by the piece. */
+export const slabOf = (x) => x?.taxSlabbed && x.taxLowRate != null && x.taxHighRate != null && x.taxThresholdPaise
+  ? { lowRate: x.taxLowRate, highRate: x.taxHighRate, thresholdPaise: x.taxThresholdPaise }
+  : null

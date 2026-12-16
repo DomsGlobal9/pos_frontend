@@ -83,7 +83,9 @@ try {
   await calendar.waitFor({ timeout: 5000 });
   const fromBefore = await page.getByRole('combobox', { name: 'From' }).getAttribute('data-value');
   await scan(page, 'COT-011');   // focus is on a day in the calendar: Enter there would pick it
-  ok('with a popup open, the scan does not leave the screen, and says so', await page.getByText(/Scanned COT-011\. Close this window first/).waitFor({ timeout: 4000 }).then(() => true, () => false) && at(page) === '/reports', at(page));
+  // The warning, not the exact code: on a busy page Playwright hands keys over slowly, and the first few can arrive as a
+  // person typing (seen 16 Dec: 'Scanned -011'). A real scanner's keys carry the time they were pressed.
+  ok('with a popup open, the scan does not leave the screen, and says so', await page.getByText(/^Scanned .+\. Close this window first/).waitFor({ timeout: 4000 }).then(() => true, () => false) && at(page) === '/reports', at(page));
   ok('...and its Enter did not pick a day in the popup', await calendar.isVisible() && (await page.getByRole('combobox', { name: 'From' }).getAttribute('data-value')) === fromBefore);
   await page.keyboard.press('Escape');
 

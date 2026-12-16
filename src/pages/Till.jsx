@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { GST_HOW } from '../lib/gst.js'
 import { useOutletContext, useLocation, useNavigate, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
@@ -208,7 +209,9 @@ export default function Till() {
       return [...current, {
         id: item.id, code: item.code, name: item.name, colour: item.colour, size: item.size,
         pricePaise: item.pricePaise, taxRate: item.taxRate, qty: add, availableQty: item.availableQty,
-        unit: item.unit ?? null
+        unit: item.unit ?? null,
+        // A readymade garment (16 Dec): its GST goes by the price of one piece, so a discount can change it.
+        taxSlabbed: item.taxSlabbed === true, taxLowRate: item.taxLowRate ?? null, taxHighRate: item.taxHighRate ?? null, taxThresholdPaise: item.taxThresholdPaise ?? null
       }]
     })
     // The box is cleared if it still holds what was looked up (see useItemSearch's afterAdd).
@@ -294,6 +297,8 @@ export default function Till() {
     const afterOffers = totals.subtotalPaise - totals.offersPaise
     const typed = await askText('Money off the whole bill', billDiscountPaise ? String(billDiscountPaise / 100) : '', {
       note: `In rupees. End with % for a percentage — 10% of ${rupees(afterOffers)}${totals.offersPaise > 0 ? ' (after offers)' : ''} is ${rupees(Math.round(afterOffers / 10))}.`,
+      // Clothes on the bill (16 Dec): the money off can move a piece from 18% to 5% GST. Said where it happens.
+      ...(lines.some(l => l.taxSlabbed) ? { hint: GST_HOW } : {}),
       placeholder: '0',
       inputMode: 'decimal',
       confirmLabel: 'Take it off'

@@ -1,4 +1,5 @@
 import { cloneElement, useState } from 'react'
+import { GST_HOW } from '../lib/gst.js'
 import { Link, useOutletContext } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
@@ -191,7 +192,7 @@ export default function Items() {
                 <div style={s.right}>
                   <b>{rupees(i.pricePaise)}</b>
                   <span style={s.muted}>
-                    {i.taxRate}% GST{i.qty === null || i.qty === undefined ? ' · not counted' : i.qty <= 0 ? ' · none left' : ` · ${i.qty} left`}
+                    {i.taxSlabbed ? <span title={GST_HOW}>5% or 18% GST by price</span> : `${i.taxRate}% GST`}{i.qty === null || i.qty === undefined ? ' · not counted' : i.qty <= 0 ? ' · none left' : ` · ${i.qty} left`}
                   </span>
                 </div>
                 {!i.active && <span className="chip warn">not on sale</span>}
