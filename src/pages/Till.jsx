@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, lazy, Suspense } from 'react'
+import { detailsLine, detailsTitle } from '../lib/details.js'
 import { GST_HOW } from '../lib/gst.js'
 import { useOutletContext, useLocation, useNavigate, Link } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -650,6 +651,9 @@ export default function Till() {
                           ? `${item.variantCount} colours and sizes`
                           : [item.colour, item.size, item.code].filter(Boolean).join(' · ')}
                       </span>
+                      {item.details?.length > 0 && (
+                        <span style={s.details} title={detailsTitle(item.details)} data-details>{detailsLine(item.details, query)}</span>
+                      )}
                     </span>
                     <span style={s.resultRight}>
                       {/* A row standing for several colours shows the cheapest as a "from" price;
@@ -925,6 +929,8 @@ const s = {
   td: { padding: '10px 8px', borderBottom: '1px solid var(--line)', verticalAlign: 'middle', fontWeight: 600 },
   tdRight: { padding: '10px 8px', borderBottom: '1px solid var(--line)', textAlign: 'right', verticalAlign: 'middle' },
   muted: { color: 'var(--ink-soft)', fontSize: 12.5, fontWeight: 400 },
+  // What the fabric is (16 Dec): one line, cut with an ellipsis, so a long list never makes a row tall.
+  details: { color: 'var(--ink-soft)', fontSize: 12, fontWeight: 400, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
   qty: { display: 'inline-flex', alignItems: 'center', gap: 2, background: 'var(--panel-soft)', border: '1px solid var(--line)', borderRadius: 12, padding: 2 },
   qtyBtn: { minHeight: 34, minWidth: 34, padding: 0, fontSize: 18, lineHeight: 1, border: 'none', boxShadow: 'none', background: 'transparent', borderRadius: 10 },
   qtyNum: { minWidth: 28, textAlign: 'center', fontWeight: 700, whiteSpace: 'nowrap' },
