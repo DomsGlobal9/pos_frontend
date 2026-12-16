@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { HelpLangs, useInk } from './HelpLangs';
 import { Link, Navigate, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { Clock, Users, ArrowRight, ChevronRight, Languages } from 'lucide-react';
 import { tillToken } from '../../lib/session.js';
@@ -7,7 +8,8 @@ import { t } from '../../help/ui';
 
 export default function HelpArticle() {
   const { section, slug } = useParams();
-  const { lang } = useOutletContext();
+  const { lang, setLang } = useOutletContext();
+  const ink = useInk(lang);
   const page = section && slug ? findPage(section, slug, lang) : null;
   useEffect(() => { if (page) document.title = `${page.title} · ScaleEzy POS ${t(lang, 'help')}` }, [page, lang]);
   const navigate = useNavigate();
@@ -97,6 +99,9 @@ export default function HelpArticle() {
         <nav className="hp-crumbs" aria-label={t(lang, 'help')}>
           <Link to="/help">{t(lang, 'help')}</Link><ChevronRight size={13} /><span>{page.sectionTitle}</span>
         </nav>
+        {/* Outside the words that re-draw, so the bead glides rather than starting over. */}
+        <HelpLangs lang={lang} setLang={setLang} />
+        <div key={ink.className ? `${ink.key}-${page.lang}` : ink.key} className={ink.className}>
         <h1 className="hp-title">{page.title}</h1>
         {page.summary && <p className="hp-lead">{page.summary}</p>}
         <div className="hp-chips">
@@ -108,6 +113,7 @@ export default function HelpArticle() {
         )}
         <div className="hp-try-inline" style={{ display: 'none' }}>{tryBox}</div>
         <div className="hp-body" ref={bodyRef} />
+        </div>
         <nav className="hp-pager" aria-label={t(lang, 'help')}>
           {prev && <Link to={prev.path}><small>{t(lang, 'previous')}</small><span>← {prev.title}</span></Link>}
           {next && <Link to={next.path} className="next"><small>{t(lang, 'next')}</small><span>{next.title} →</span></Link>}

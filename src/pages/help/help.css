@@ -303,3 +303,36 @@ html[data-theme='dark'] .hp-box-warning .hp-box-title { color: #fcd34d; }
   .hp-cta-text { display: none; }
   .hp-cta svg { width: 18px; height: 18px; }
 }
+
+/* THE LANGUAGE ROW (16 Dec, as Inventory's How it works): one bead glides to the language picked, then the words
+   write themselves in, line after line. Only on a change. */
+.hp-langs { position: relative; display: flex; gap: 6px; margin: 0 0 18px; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+.hp-langs::-webkit-scrollbar { display: none; }
+.hp-lang { position: relative; z-index: 1; flex: 0 0 auto; min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border, #e3e6df);
+  background: transparent; color: var(--text-secondary); font-size: 13.5px; font-weight: 600; cursor: pointer; transition: color 200ms ease-out; }
+.hp-lang.on { color: var(--text-primary); border-color: var(--accent, #164b1e); background: var(--bg-input); }
+.hp-lang.beaded.on { background: transparent; border-color: transparent; }
+.hp-lang:focus-visible { outline: 2px solid var(--accent, #164b1e); outline-offset: 2px; }
+.hp-bead { position: absolute; left: 0; top: 0; border-radius: 999px; pointer-events: none;
+  background: color-mix(in srgb, var(--brand, #a6d92b) 24%, transparent); border: 1px solid var(--accent, #164b1e); }
+.hp-bead.glide { transition: transform 300ms cubic-bezier(.16, 1, .3, 1), width 300ms cubic-bezier(.16, 1, .3, 1); }
+.hp-ink > :is(h1, .hp-lead, .hp-chips), .hp-ink .hp-body > :not(ol):not(ul), .hp-ink .hp-body li { animation: hp-ink 300ms cubic-bezier(.16, 1, .3, 1) both; }
+.hp-ink .hp-body > :nth-child(2), .hp-ink .hp-body li:nth-child(2), .hp-ink > .hp-lead { animation-delay: 30ms; }
+.hp-ink .hp-body > :nth-child(3), .hp-ink .hp-body li:nth-child(3), .hp-ink > .hp-chips { animation-delay: 60ms; }
+.hp-ink .hp-body > :nth-child(4), .hp-ink .hp-body li:nth-child(4) { animation-delay: 90ms; }
+.hp-ink .hp-body > :nth-child(5), .hp-ink .hp-body li:nth-child(5) { animation-delay: 120ms; }
+.hp-ink .hp-body > :nth-child(6), .hp-ink .hp-body li:nth-child(6) { animation-delay: 150ms; }
+.hp-ink .hp-body > :nth-child(7), .hp-ink .hp-body li:nth-child(7) { animation-delay: 180ms; }
+.hp-ink .hp-body > :nth-child(8), .hp-ink .hp-body li:nth-child(8) { animation-delay: 210ms; }
+.hp-ink .hp-body > :nth-child(n+9), .hp-ink .hp-body li:nth-child(n+9) { animation-delay: 240ms; }
+@keyframes hp-ink {
+  from { opacity: 0; clip-path: inset(0 100% 0 0); transform: translateX(-4px); }
+  to { opacity: 1; clip-path: inset(0 0 0 0); transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hp-bead.glide { transition: none; }
+  .hp-ink > :is(h1, .hp-lead, .hp-chips), .hp-ink .hp-body > :not(ol):not(ul), .hp-ink .hp-body li { animation: hp-fade 150ms ease-out both; animation-delay: 0s !important; }
+}
+@keyframes hp-fade { from { opacity: 0; } to { opacity: 1; } }
+/* The Help Center resets button heights; the language buttons keep a finger-sized height (16 Dec). */
+.hp-root .hp-langs .hp-lang { min-height: 36px; }

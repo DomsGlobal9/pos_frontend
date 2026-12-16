@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useSearchParams } from 'react-route
 import { Search, Menu, X, ChevronDown, Home, ArrowRight, Languages, Check } from 'lucide-react';
 import { tillToken } from '../../lib/session.js';
 import { SECTIONS } from '../../help/sections';
-import { pagesIn, sectionTitle, LANGUAGES } from '../../help/library';
+import { pagesIn, sectionTitle, LANGUAGES, loadLanguage } from '../../help/library';
 import { t } from '../../help/ui';
 import HelpSearch from './HelpSearch';
 import './help.css';
@@ -39,7 +39,26 @@ export default function HelpLayout() {
   const setLang = useCallback((code) => {
     setLangState(code);
     try { localStorage.setItem(LANG_KEY, code); } catch { /* storage unavailable */ }
+    // Everything open in this tab follows (Inventory's pop-ups listen for the same).
+    window.dispatchEvent(new CustomEvent('scaleezy-help-lang', { detail: code }));
   }, []);
+
+  // One choice everywhere (16 Dec): another tab, or Inventory's pop-ups in this one, changing it moves this too.
+  useEffect(() => {
+    const fromStorage = (e) => { if (e.key === LANG_KEY && e.newValue && LANGUAGES.some(l => l.code === e.newValue)) setLangState(e.newValue); };
+    const fromHere = (e) => { if (LANGUAGES.some(l => l.code === e.detail)) setLangState(e.detail); };
+    window.addEventListener('storage', fromStorage);
+    window.addEventListener('scaleezy-help-lang', fromHere);
+    return () => { window.removeEventListener('storage', fromStorage); window.removeEventListener('scaleezy-help-lang', fromHere); };
+  }, []);
+
+  // A language's pages are fetched when it is chosen; the page redraws in it once they are in.
+  const [, setReady] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    loadLanguage(lang).then(got => { if (got && alive) setReady(n => n + 1); });
+    return () => { alive = false; };
+  }, [lang]);
 
   // Ctrl K / ⌘K / "/" opens search from anywhere in the guide.
   useEffect(() => {
@@ -108,7 +127,7 @@ export default function HelpLayout() {
           ))}
         </nav>
         <main className="hp-main" id="help-main">
-          <Outlet context={{ openSearch, lang }} />
+          <Outlet context={{ openSearch, lang, setLang }} />
         </main>
       </div>
 

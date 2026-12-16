@@ -20,7 +20,10 @@ import { t } from './ui';
  *   :::faq Question ... :::          a common problem that opens on click
  */
 
-const RAW = import.meta.glob('./content/*/*.md', { query: '?raw', import: 'default', eager: true });
+// English is in the help chunk; a translation is fetched only when its language is chosen (16 Dec: five languages
+// of 40 pages would otherwise ride along for every reader). See loadLanguage().
+const RAW = import.meta.glob(['./content/*/*.md', '!./content/*/*.*.md'], { query: '?raw', import: 'default', eager: true });
+const LATER = import.meta.glob('./content/*/*.*.md', { query: '?raw', import: 'default' });
 const IMAGES = import.meta.glob('./images/**/*.{webp,png,jpg,svg}', { import: 'default', eager: true });
 
 /** Names shown in the language picker, in each language's own script. Add a line to offer a new one. */
@@ -53,6 +56,53 @@ for (const [key, raw] of Object.entries(RAW)) {
   (FILES[`${section}/${slug}`] ||= {})[lang] = raw;
 }
 
+// Which languages have pages is known without fetching them.
+const LATER_LANGS = {};
+for (const key of Object.keys(LATER)) {
+  const m = key.match(/\.([a-z]{2})\.md$/);
+  if (m) (LATER_LANGS[m[1]] ||= []).push(key);
+}
+const loaded = new Set(['en']);
+
+/**
+ * Fetch a language's pages (16 Dec). Resolves when they are in; until then the reader sees English, never a gap.
+ * Calling it again for a loaded language does nothing.
+ */
+export async function loadLanguage(lang) {
+  if (loaded.has(lang) || !LATER_LANGS[lang]) return false;
+  const raws = await Promise.all(LATER_LANGS[lang].map(async key => [key, await LATER[key]()]));
+  for (const [key, raw] of raws) {
+    const m = key.match(/^\.\/content\/([^/]+)\/([^/.]+)\.([a-z]{2})\.md$/);
+    if (m) (FILES[`${m[1]}/${m[2]}`] ||= {})[m[3]] = raw;
+  }
+  loaded.add(lang);
+  cache.delete(lang);
+  return true;
+}
+
+/**
+ * NEVER A HALF TRANSLATION (16 Dec, owner via Inventory): a translated page is used only when it has the same parts
+ * as the English -- the same steps and headings, tip and question boxes in the same order, the same links, pictures
+ * and numbered marks, and a title. Anything less and the reader gets the English page.
+ */
+export function sameShape(translated, english) {
+  const parts = (raw) => {
+    const { meta, body } = parseFrontmatter(raw);
+    return {
+      title: Boolean(String(meta.title ?? '').trim()),
+      heads: (body.match(/^#{2,3}\s/gm) || []).length,
+      boxes: (body.match(/^:::[a-z]+/gm) || []).join(','),
+      links: (body.match(/\]\(([^)\s]+)/g) || []).join(','),
+      marks: (body.match(/\[\[\d+\]\]/g) || []).join(','),
+      steps: (body.match(/^\s*\d+\.\s/gm) || []).length,
+      bullets: (body.match(/^\s*-\s/gm) || []).length,
+      blank: /^#{2,3}\s*$|^:::(tip|note|warning|faq)\s*$/m.test(body)
+    };
+  };
+  const a = parts(translated), b = parts(english);
+  return a.title && !a.blank && ['heads', 'boxes', 'links', 'marks', 'steps', 'bullets'].every(k => a[k] === b[k]);
+}
+
 /** English names, shown under each language's own name in the picker. */
 export const LANGUAGE_ENGLISH_NAMES = { en: 'English', hi: 'Hindi', te: 'Telugu', ta: 'Tamil', kn: 'Kannada', ml: 'Malayalam', mr: 'Marathi', bn: 'Bengali', gu: 'Gujarati' };
 
@@ -60,7 +110,7 @@ export const LANGUAGE_ENGLISH_NAMES = { en: 'English', hi: 'Hindi', te: 'Telugu'
 const LANGUAGE_ORDER = ['en', 'hi', 'te', 'ta', 'kn', 'ml', 'mr', 'bn', 'gu'];
 
 /** English plus every language that has at least one translated page. */
-export const LANGUAGES = ['en', ...new Set(Object.values(FILES).flatMap(f => Object.keys(f)))]
+export const LANGUAGES = ['en', ...Object.keys(LATER_LANGS)]
   .filter((code, i, all) => all.indexOf(code) === i)
   .sort((a, b) => (LANGUAGE_ORDER.indexOf(a) + 1 || 99) - (LANGUAGE_ORDER.indexOf(b) + 1 || 99))
   .map(code => ({ code, name: LANGUAGE_NAMES[code] || code, english: LANGUAGE_ENGLISH_NAMES[code] || code }));
@@ -98,7 +148,7 @@ function build(lang) {
     for (const slug of section.pages) {
       const files = FILES[`${section.id}/${slug}`];
       if (!files?.en) continue;
-      const pageLang = files[lang] ? lang : 'en';
+      const pageLang = files[lang] && sameShape(files[lang], files.en) ? lang : 'en';
       const { meta, body } = parseFrontmatter(files[pageLang]);
       const en = pageLang === 'en' ? null : parseFrontmatter(files.en);
       const english = en ? en.meta : meta;
