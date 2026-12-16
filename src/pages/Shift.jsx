@@ -366,7 +366,7 @@ function CloseSheet({ shiftId, onDone, onCancel }) {
             </label>
           </div>
         ) : (
-          <button type="button" style={s.linkBtn} onClick={() => setNotes({})}>Count note by note</button>
+          <button type="button" className="btn-quiet" style={{ justifySelf: 'start' }} onClick={() => setNotes({})}>Count note by note</button>
         )}
         {askNote && (
           <label style={s.label}>
@@ -439,7 +439,6 @@ const s = {
   notes: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 },
   noteRow: { display: 'flex', alignItems: 'center', gap: 8 },
   noteName: { minWidth: 58, fontSize: 14, color: 'var(--ink-soft)', whiteSpace: 'nowrap' },
-  linkBtn: { justifySelf: 'start', background: 'none', border: 'none', padding: 0, minHeight: 0, color: 'var(--accent)', fontWeight: 600, cursor: 'pointer' },
   sheetActions: { display: 'flex', gap: 8, justifyContent: 'flex-end' },
   muted: { color: 'var(--ink-soft)', fontSize: 12, margin: 0 },
   bad: { color: 'var(--bad)' }
