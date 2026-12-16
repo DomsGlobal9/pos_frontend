@@ -64,10 +64,10 @@ try {
   ok('another open tab follows the change', (await other.locator('h1.hp-title').innerText()) === TITLES.kn);
   await other.close();
 
-  // A page with no translation: English, saying so.
+  // Every page is translated now (16 Dec): a page reached by its address is in the language chosen, with no note.
   await page.goto(`${WEB}/help/reports/sales-by-salesperson`, { waitUntil: 'networkidle' });
-  const body = await page.locator('article').innerText();
-  ok('an untranslated page: English, with a note saying so', /Sales by salesperson/.test(await title()) && (await page.locator('.hp-untranslated').count()) === 1, body.slice(0, 160));
+  await page.waitForTimeout(600);
+  ok('another page is in the chosen language too, with no "not translated" note', !/Sales by salesperson/.test(await title()) && (await page.locator('.hp-untranslated').count()) === 0, await title());
 
   // Phone and tablet: the row scrolls inside itself, the page never sideways.
   await page.goto(`${WEB}${PAGE}`, { waitUntil: 'networkidle' });
