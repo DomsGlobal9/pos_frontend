@@ -1,8 +1,8 @@
 /**
  * check-phone-gate-ui -- the POS does not run on phones (7 Dec 2026, owner: "it shouldnt work, did u seen anywhere
  * billing from mobile"). A touch screen whose short side is under 600px sees only "open the POS on the counter
- * computer or tablet" -- sign-in included -- while a customer's receipt link, the guide and the welcome link still
- * open there. Tablets and narrow computer windows are never taken for phones. Bills made offline on a phone are not
+ * computer or tablet" -- sign-in included -- and only a customer's receipt link still opens there
+ * (17 Dec: the guide, setup, welcome and reset too are closed). Tablets and narrow computer windows are never taken for phones. Bills made offline on a phone are not
  * stranded: the till stays open, with a notice, until they are sent.
  *
  *   node scripts/check-phone-gate-ui.mjs      (local backend 4007, site 5175)
@@ -41,11 +41,37 @@ try {
   ok('a customer\'s bill link still opens on the phone', !!token, JSON.stringify(link));
   await p.goto(`${WEB}/r/${token}`, { waitUntil: 'networkidle' });
   ok('...showing the bill, not the notice', (await p.locator('body').innerText()).includes(sale.invoiceNo) && (await p.getByRole('heading', { name: BLOCK }).count()) === 0);
-  await p.goto(`${WEB}/help`, { waitUntil: 'networkidle' });
-  eq('the guide still opens', await p.getByRole('heading', { name: BLOCK }).count(), 0);
-  await p.goto(`${WEB}/welcome?token=not-a-real-one`, { waitUntil: 'networkidle' });
-  eq('an owner\'s welcome link still opens (to set a password)', await p.getByRole('heading', { name: BLOCK }).count(), 0);
+  // Not a single other screen (17 Dec, owner).
+  for (const path of ['/help', '/help/start/cashier', '/setup', '/welcome?token=not-a-real-one', '/reset?token=not-a-real-one', '/more', '/settings']) {
+    await p.goto(`${WEB}${path}`, { waitUntil: 'networkidle' });
+    ok(`${path.split('?')[0]} does not open on a phone`, await p.getByRole('heading', { name: BLOCK }).isVisible());
+  }
   await ctx.close();
+
+  console.log('\na phone pretending to be a computer');
+  for (const [label, opts] of [
+    ['"desktop site" on a phone', { viewport: { width: 980, height: 2000 }, screen: { width: 980, height: 2180 }, hasTouch: true, isMobile: true }],
+    ['a phone lying down, desktop site', { viewport: { width: 2000, height: 980 }, screen: { width: 2180, height: 980 }, hasTouch: true, isMobile: true }]
+  ]) {
+    const c = await browser.newContext(opts);
+    const page = await c.newPage();
+    for (const path of ['/', '/sell', '/help']) {
+      await page.goto(`${WEB}${path}`, { waitUntil: 'networkidle' });
+      ok(`${label}: ${path} does not open`, await page.getByRole('heading', { name: BLOCK }).isVisible());
+    }
+    await c.close();
+  }
+
+  console.log('\na big phone, whose screen is as wide as a small tablet');
+  {
+    const c = await browser.newContext({ viewport: { width: 700, height: 1100 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36' });
+    const page = await c.newPage();
+    for (const path of ['/', '/sell', '/help']) {
+      await page.goto(`${WEB}${path}`, { waitUntil: 'networkidle' });
+      ok(`big phone: ${path} does not open`, await page.getByRole('heading', { name: BLOCK }).isVisible());
+    }
+    await c.close();
+  }
 
   console.log('\nnever a tablet or a computer');
   for (const [label, opts] of [

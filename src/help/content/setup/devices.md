@@ -1,6 +1,6 @@
 ---
 title: Devices
-summary: Every computer, tablet and phone the till runs on — its name, its counter, its paper width — and whether it has sales not yet sent.
+summary: Every computer and tablet the till runs on — its name, its counter, its paper width — and whether it has sales not yet sent.
 for: Managers and the owner
 minutes: 1
 app: /devices

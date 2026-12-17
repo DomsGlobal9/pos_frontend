@@ -86,21 +86,23 @@ const page = (el) => <Suspense fallback={<PageLoading />}>{el}</Suspense>
  * The narrow-screen notice that used to live in this file went with CHG-001. Phones are turned away again since
  * 7 Dec 2026 (owner: billing is done at the counter), by PhoneGate around the till -- by the SCREEN's size and
  * touch, not the window's, so tablets and narrow computer windows keep the adaptive layouts below.
+ * Since 17 Dec (owner: "not a single screen") Help, setup, welcome and reset are behind it too; only a customer's
+ * receipt link opens on a phone.
  */
 const router = createBrowserRouter([
   // The customer's digital receipt, outside the till: no navigation, no sign-in. POS-RCPT-009.
   { path: '/r/:token', element: page(<PublicReceipt />), errorElement: <ScreenProblem /> },
   // Setting up a new shop -- ScaleEzy staff, with the setup key. Outside the till: no sign-in.
-  { path: '/setup', element: page(<ShopSetup />), errorElement: <ScreenProblem /> },
+  { path: '/setup', element: <PhoneGate>{page(<ShopSetup />)}</PhoneGate>, errorElement: <ScreenProblem /> },
   // A boutique owner's one-time welcome link (25 Nov): choose a password and PIN. Outside the till.
-  { path: '/welcome', element: page(<Welcome />), errorElement: <ScreenProblem /> },
+  { path: '/welcome', element: <PhoneGate>{page(<Welcome />)}</PhoneGate>, errorElement: <ScreenProblem /> },
   // A forgotten password's link from email (25 Nov): a new password only. Outside the till.
-  { path: '/reset', element: page(<Welcome mode="reset" />), errorElement: <ScreenProblem /> },
+  { path: '/reset', element: <PhoneGate>{page(<Welcome mode="reset" />)}</PhoneGate>, errorElement: <ScreenProblem /> },
   // The guide, outside the till: readable when the till is locked or not yet opened. The "?" in the
   // header opens /help?from=<this screen> and the page about that screen opens itself.
   {
     path: '/help',
-    element: page(<HelpLayout />), errorElement: <ScreenProblem />,
+    element: <PhoneGate>{page(<HelpLayout />)}</PhoneGate>, errorElement: <ScreenProblem />,
     children: [
       { index: true, element: page(<HelpHome />) },
       { path: ':section/:slug', element: page(<HelpArticle />) }

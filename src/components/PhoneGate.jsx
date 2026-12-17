@@ -6,19 +6,29 @@ import { useOutbox } from '../lib/outbox.js'
  * THE POS DOES NOT RUN ON PHONES (7 Dec 2026, owner: "it shouldnt work, did u seen anywhere billing from mobile";
  * chose blocking the whole POS on phones). Billing is done at the counter, on a computer or a tablet.
  *
- * A phone is a touch screen whose short side is under 600px: every phone, and no tablet (a 7-inch tablet is 600+).
+ * A phone is a touch screen whose short side is under 600px (every phone, no tablet: a 7-inch tablet is 600+), or
+ * one nearly twice as long as it is wide, which catches a phone in "desktop site" mode.
  * The SCREEN is measured, not the window, so a computer with a narrow window, or a tablet in split screen, is never
- * taken for a phone. Outside this gate, and so still open on a phone: a customer's receipt link, the owner's
- * welcome and reset-password links, and the guide.
+ * taken for a phone. Outside this gate, and so still open on a phone: ONLY a customer's receipt link. The guide,
+ * setup and the welcome and reset-password links are inside it since 17 Dec (owner: not a single screen).
  *
  * Bills made offline on a phone before this rule are never stranded: while any are still on the phone, the till
  * stays open with a notice so they are sent (or settled on the Sync screen); then the phone is turned away.
  */
 export function isPhone() {
   if (typeof window === 'undefined' || !window.matchMedia) return false
-  const touch = window.matchMedia('(pointer: coarse)').matches
-  const shortSide = Math.min(window.screen?.width ?? Infinity, window.screen?.height ?? Infinity)
-  return touch && shortSide < 600
+  // The browser saying it is a phone is enough, whatever size its screen claims to be (17 Dec: a large phone, or one
+  // with small "display size" set, can report 600px or more). iPads and Android tablets do not say Mobile.
+  if (navigator.userAgentData?.mobile === true || /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent)) return true
+  const is = (q) => window.matchMedia(q).matches
+  // Touch: a finger is the main pointer, or there is touch and no mouse or trackpad at all.
+  const touch = is('(pointer: coarse)') || (navigator.maxTouchPoints > 0 && !is('(any-pointer: fine)'))
+  if (!touch) return false
+  const w = window.screen?.width || Infinity
+  const h = window.screen?.height || Infinity
+  // The short side -- or the SHAPE (17 Dec: the owner billed on a phone). A phone asking for the "desktop site" can
+  // report a wide screen, but it stays long and thin (about 2 : 1); tablets are 4:3 to 16:10.
+  return Math.min(w, h) < 600 || Math.max(w, h) / Math.min(w, h) >= 1.9
 }
 
 export default function PhoneGate({ children }) {
