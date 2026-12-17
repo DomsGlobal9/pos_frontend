@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { health, loadShop, whoAmI, loadInventoryLink } from './lib/api.js'
 import { useDevice, isTouchFirst } from './lib/useMedia.js'
 import NavBar from './components/NavBar.jsx'
+import PhoneGate from './components/PhoneGate.jsx'
 import { useTillKeys } from './lib/useTillKeys.js'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import PageLoading from './components/PageLoading.jsx'
@@ -159,7 +160,9 @@ export default function AppShell() {
   if (gate === 'open') return <OpenTill />
   if (gate === 'who') return <WhoAtTill />
 
+  // A phone gets the sign-in screens above and nothing past them (17 Dec, owner).
   return (
+    <PhoneGate>
     <div style={{ ...s.page, flexDirection: bottomNav ? 'column' : 'row' }} className="app-page">
       {!bottomNav && <NavBar device={device} person={shop?.cashier?.name ?? null} onSignOut={tillToken() ? () => personOut() : null} />}
 
@@ -203,6 +206,7 @@ export default function AppShell() {
 
       {bottomNav && <NavBar device={device} />}
     </div>
+    </PhoneGate>
   )
 }
 

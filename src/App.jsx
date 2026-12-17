@@ -88,6 +88,8 @@ const page = (el) => <Suspense fallback={<PageLoading />}>{el}</Suspense>
  * touch, not the window's, so tablets and narrow computer windows keep the adaptive layouts below.
  * Since 17 Dec (owner: "not a single screen") Help, setup, welcome and reset are behind it too; only a customer's
  * receipt link opens on a phone.
+ * Later the same day (owner): a phone may open the first page and the sign-in; past the PIN nothing opens, so the
+ * gate for the till sits inside AppShell, after its sign-in screens.
  */
 const router = createBrowserRouter([
   // The customer's digital receipt, outside the till: no navigation, no sign-in. POS-RCPT-009.
@@ -110,7 +112,7 @@ const router = createBrowserRouter([
   },
   {
     path: '/',
-    element: <PhoneGate><AppShell /></PhoneGate>, errorElement: <ScreenProblem />,
+    element: <AppShell />, errorElement: <ScreenProblem />,
     children: [
       { index: true, element: <Home /> },
       { path: 'sell', element: <Till /> },

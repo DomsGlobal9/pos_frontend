@@ -252,7 +252,12 @@ function toJpeg(file) {
       ctx.fillRect(0, 0, c.width, c.height)
       ctx.drawImage(img, 0, 0, c.width, c.height)
       URL.revokeObjectURL(url)
-      resolve(c.toDataURL('image/jpeg', 0.85))
+      const out = c.toDataURL('image/jpeg', 0.85)
+      // The picked photo and the canvas let go of their memory at once (17 Dec, Android).
+      c.width = c.height = 0
+      img.onload = img.onerror = null
+      img.src = ''
+      resolve(out)
     }
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a picture the browser can read.')) }
     img.src = url

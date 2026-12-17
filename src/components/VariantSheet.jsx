@@ -1,6 +1,7 @@
 import { useQuery } from '../lib/query.js'
 import { loadVariants, rupees, messageFor } from '../lib/api.js'
 import useEscape from '../lib/useEscape.js'
+import Thumb from './Thumb.jsx'
 import { isMeasured, qtyText, perUnitPaise } from '../lib/units.js'
 
 /**
@@ -41,7 +42,7 @@ export default function VariantSheet({ group, name, onPick, onClose }) {
             <li key={variant.id}>
               <button style={s.option} onClick={() => onPick(variant)}>
                 {variant.imageUrl
-                  ? <img src={variant.imageUrl} alt="" style={s.swatch} />
+                  ? <Thumb src={variant.imageUrl} style={s.swatch} />
                   : <span style={{ ...s.swatch, ...s.noImage }} aria-hidden="true" />}
                 <span style={s.detail}>
                   <span>{[variant.colour, variant.size].filter(Boolean).join(' · ') || variant.code}</span>

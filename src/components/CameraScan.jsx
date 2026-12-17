@@ -164,6 +164,7 @@ export default function CameraScan({ onCode, onClose, onUndo }) {
       clearTimeout(begin); clearTimeout(timer)
       stream?.getTracks().forEach(t => t.stop())
       trackRef.current = null
+      canvas.width = canvas.height = 0
     }
   }, [])
 

@@ -17,6 +17,7 @@ import { checkIn } from '../lib/device.js'
 import PaymentPanel from '../components/PaymentPanel.jsx'
 import Receipt from '../components/Receipt.jsx'
 import VariantSheet from '../components/VariantSheet.jsx'
+import Thumb from '../components/Thumb.jsx'
 import LengthSheet from '../components/LengthSheet.jsx'
 import { isMeasured, qtyText, perUnitPaise } from '../lib/units.js'
 import ShiftBar from '../components/ShiftBar.jsx'
@@ -656,7 +657,7 @@ export default function Till() {
                 <li key={item.id} id={`item-match-${index}`} role="option" aria-selected={suggestKeys.active === index}>
                   <button style={{ ...s.result, ...(suggestKeys.active === index ? s.resultActive : null) }} onClick={() => chooseItem(item)} onMouseEnter={() => suggestKeys.setActive(index)}>
                     {item.imageUrl
-                      ? <img src={item.imageUrl} alt="" style={s.thumb} />
+                      ? <Thumb src={item.imageUrl} style={s.thumb} />
                       : <span style={{ ...s.thumb, ...s.noImage }} aria-hidden="true" />}
                     <span style={s.resultText}>
                       <span>{item.name}</span>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Monitor } from 'lucide-react'
 import { useOutbox } from '../lib/outbox.js'
+import { staffToken, personOut } from '../lib/session.js'
 
 /*
  * THE POS DOES NOT RUN ON PHONES (7 Dec 2026, owner: "it shouldnt work, did u seen anywhere billing from mobile";
@@ -9,8 +10,8 @@ import { useOutbox } from '../lib/outbox.js'
  * A phone is a touch screen whose short side is under 600px (every phone, no tablet: a 7-inch tablet is 600+), or
  * one nearly twice as long as it is wide, which catches a phone in "desktop site" mode.
  * The SCREEN is measured, not the window, so a computer with a narrow window, or a tablet in split screen, is never
- * taken for a phone. Outside this gate, and so still open on a phone: ONLY a customer's receipt link. The guide,
- * setup and the welcome and reset-password links are inside it since 17 Dec (owner: not a single screen).
+ * taken for a phone. Open on a phone: a customer's receipt link, and the first page with its sign-in and PIN screens
+ * (17 Dec, owner) -- nothing past them. The guide, setup and the welcome and reset-password links are inside the gate.
  *
  * Bills made offline on a phone before this rule are never stranded: while any are still on the phone, the till
  * stays open with a notice so they are sent (or settled on the Sync screen); then the phone is turned away.
@@ -54,6 +55,7 @@ export default function PhoneGate({ children }) {
         <h1 style={s.title}>Open the POS on the counter computer or tablet</h1>
         <p style={s.text}>Billing is done at the counter. This POS does not run on phones.</p>
         <p style={s.small}>A customer's bill link still opens on any phone.</p>
+        {staffToken() && <button type="button" onClick={() => personOut()}>Sign out</button>}
       </div>
     </main>
   )
