@@ -80,8 +80,11 @@ try {
   await page.getByRole('button', { name: 'Coupon E2E10' }).click();
   await page.locator('.ask-panel input').fill('NOPE99');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await page.getByText('There is no offer with that code.').waitFor({ timeout: 5000 });
-  ok('a refused code shows its reason, and the line offers stay', (await text()).includes('offer −₹259.80'));
+  // 20 Dec (#53): a refused code is a pop-up with its reason, once -- not grey text under the total.
+  await page.locator('.ask-panel', { hasText: 'There is no offer with that code.' }).waitFor({ timeout: 5000 });
+  ok('a refused code is told once, as a pop-up', (await page.getByText('There is no offer with that code.').count()) === 1);
+  await page.locator('.ask-panel').getByRole('button', { name: 'OK' }).click();
+  ok('and the line offers stay', (await text()).includes('offer −₹259.80'));
 
   // A price typed over a line drops that line's offer on the screen, as it will on the server.
   await page.getByRole('button', { name: /Change the price of/ }).first().click();

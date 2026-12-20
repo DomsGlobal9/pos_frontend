@@ -18,6 +18,7 @@ import PaymentPanel from '../components/PaymentPanel.jsx'
 import Receipt from '../components/Receipt.jsx'
 import VariantSheet from '../components/VariantSheet.jsx'
 import Thumb from '../components/Thumb.jsx'
+import { variantWords } from '../lib/variantWords.js'
 import LengthSheet from '../components/LengthSheet.jsx'
 import { isMeasured, qtyText, perUnitPaise } from '../lib/units.js'
 import ShiftBar from '../components/ShiftBar.jsx'
@@ -35,7 +36,7 @@ import { LARGE_B2C_PAISE } from '../lib/gst.js'
 import ApprovalSheet from '../components/ApprovalSheet.jsx'
 import KeepSheet from '../components/KeepSheet.jsx'
 import HeldSheet from '../components/HeldSheet.jsx'
-import { askText } from '../components/Ask.jsx'
+import { askText, tellUser } from '../components/Ask.jsx'
 import Estimate from '../components/Estimate.jsx'
 import VoucherSale from '../components/VoucherSale.jsx'
 
@@ -126,6 +127,17 @@ export default function Till() {
   const [quote, setQuote] = useBasketQuote({ lines, customer, couponCode, connected: !!shop?.inventoryConnected })
   const offers = quote?.byCode ?? null
   const totals = basketTotals(lines, billDiscountPaise, offers)
+  // 20 Dec: a code that does not work is a pop-up, once per code and reason -- not grey text under the total.
+  const toldCoupon = useRef('')
+  useEffect(() => {
+    const c = quote?.coupon
+    if (!c || c.accepted) { if (!couponCode) toldCoupon.current = ''; return }
+    const key = `${c.code}|${c.reason ?? ''}`
+    if (toldCoupon.current === key) return
+    toldCoupon.current = key
+    tellUser(c.reason ?? `Code ${c.code} is not accepted.`).then(() => refocus())
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quote?.coupon, couponCode])
   /*
    * RULE 46: a tax invoice of Rs 50,000 or more (before GST) to a customer without a GSTIN names them
    * and gives their address. Asked for here, before payment; never a reason to stop the sale.
@@ -302,7 +314,8 @@ export default function Till() {
     const typed = await askText('Money off the whole bill', billDiscountPaise ? String(billDiscountPaise / 100) : '', {
       note: `In rupees. End with % for a percentage — 10% of ${rupees(afterOffers)}${totals.offersPaise > 0 ? ' (after offers)' : ''} is ${rupees(Math.round(afterOffers / 10))}.`,
       // Clothes on the bill (16 Dec): the money off can move a piece from 18% to 5% GST. Said where it happens.
-      ...(lines.some(l => l.taxSlabbed) ? { hint: tr(GST_HOW) } : {}),
+      // Only for a shop that charges GST (20 Dec: a shop with no GST was told about 5% and 18%).
+      ...(shopTaxInvoices && lines.some(l => l.taxSlabbed) ? { hint: tr(GST_HOW) } : {}),
       placeholder: '0',
       inputMode: 'decimal',
       confirmLabel: 'Take it off'
@@ -663,7 +676,7 @@ export default function Till() {
                       <span>{item.name}</span>
                       <span style={s.muted}>
                         {item.priceFromPaise
-                          ? `${item.variantCount} colours and sizes`
+                          ? variantWords(item)
                           : [item.colour, item.size, item.code].filter(Boolean).join(' · ')}
                       </span>
                       {item.details?.length > 0 && (

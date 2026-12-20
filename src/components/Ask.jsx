@@ -43,6 +43,13 @@ export const askText = (message, defaultValue = '', options = {}) =>
 export const askYesNo = (message, options = {}) =>
   request({ kind: 'yesno', message, ...options })
 
+/**
+ * A warning as a pop-up with one button (owner rule, 20 Dec: warnings are pop-ups, not grey or red text left
+ * under something). Resolves when it is closed.
+ */
+export const tellUser = (message, options = {}) =>
+  request({ kind: 'notice', message, ...options })
+
 /** Mounted once, next to the router. Everything above talks to this. */
 export default function AskHost() {
   const [question, setQuestion] = useState(null)
@@ -71,7 +78,7 @@ export default function AskHost() {
   if (!question) return null
 
   const { kind, message, hint, note, confirmLabel, danger, placeholder, inputMode } = question
-  const cancel = () => answer(kind === 'text' ? null : false)
+  const cancel = () => answer(kind === 'text' ? null : kind === 'notice' ? true : false)
 
   return (
     <div
@@ -110,14 +117,14 @@ export default function AskHost() {
         )}
 
         <div className="ask-buttons">
-          <button ref={no} type="button" onClick={cancel}>Cancel</button>
-          <button
+          {kind !== 'notice' && <button ref={no} type="button" onClick={cancel}>Cancel</button>}
+          <button ref={kind === 'notice' ? no : undefined} autoFocus={kind === 'notice'}
             type="submit"
             style={danger
               ? { background: 'var(--bad)', borderColor: 'var(--bad)', color: '#fff' }
               : { background: 'var(--accent)', borderColor: 'var(--accent)', color: '#fff' }}
           >
-            {confirmLabel ?? (kind === 'text' ? 'Save' : 'Yes')}
+            {confirmLabel ?? (kind === 'text' ? 'Save' : kind === 'notice' ? 'OK' : 'Yes')}
           </button>
         </div>
       </form>

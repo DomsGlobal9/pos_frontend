@@ -12,9 +12,10 @@ import { isMeasured } from '../lib/units.js'
 export default function TillTotal({ totals, quote, lines, stacked, s }) {
   const items = lines.reduce((sum, l) => sum + (isMeasured(l.unit) ? 1 : l.qty), 0)
   const count = `${lines.length} ${lines.length === 1 ? 'line' : 'lines'} · ${items} ${items === 1 ? 'item' : 'items'}`
-  const coupon = quote?.coupon && (
-    <div style={quote.coupon.accepted ? s.offer : s.muted}>
-      {quote.coupon.accepted ? `Code ${quote.coupon.code} applied` : (quote.coupon.reason ?? `Code ${quote.coupon.code} not accepted`)}
+  // A code that did not work is told once as a pop-up (Till.jsx, 20 Dec), not left here as grey text.
+  const coupon = quote?.coupon?.accepted && (
+    <div style={s.offer}>
+      {`Code ${quote.coupon.code} applied`}
     </div>
   )
   const notes = (

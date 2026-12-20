@@ -108,7 +108,8 @@ try {
   await box.getByText(/Connected · ••••4321/).waitFor({ timeout: 10000 }).catch(() => {});
   ok('Settings says what the till sends from: the shop\'s number, connected',
     /Connected · ••••4321/.test(await box.innerText()) && /linked here or in Inventory/.test(await box.innerText()), (await box.innerText()).slice(0, 200));
-  ok('no switch to send bills by themselves: one per press (the service rule, the owner decision)', (await box.getByRole('checkbox').count()) === 0 && /one per press/.test(await box.innerText()));
+  // 20 Dec (owner): bills go by themselves after a sale, with a switch to turn it off.
+  ok('a switch to send each bill by itself, on by default', (await box.getByRole('checkbox').count()) === 1 && await box.getByRole('checkbox').isChecked());
 } finally {
   await browser.close();
   await service.close();

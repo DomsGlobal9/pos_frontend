@@ -23,6 +23,16 @@ import { BackButton } from '../components/NavLinks.jsx'
  * A cashier does not see the expected figure while the shift is open, for the same reason. A
  * manager does. Once a shift is closed, its difference is shown to everyone -- that is the point.
  */
+/**
+ * 20 Dec: "Close shift" appears right where "Open shift" was, so a double tap on Open opened the shift and
+ * then pressed Close on the new screen. It is switched off for the first second after it appears.
+ */
+function CloseButton({ onClick }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => { const t = setTimeout(() => setReady(true), 1000); return () => clearTimeout(t) }, [])
+  return <button style={{ ...s.primary, ...(ready ? null : { opacity: 0.5 }) }} disabled={!ready} onClick={onClick}>Close shift</button>
+}
+
 export default function Shift() {
   const { shop } = useOutletContext() ?? {}
   const counter = shop?.counters?.[0]
@@ -72,7 +82,7 @@ export default function Shift() {
                 <div style={s.actions}>
                   <button onClick={() => setCash('IN')}>Cash in</button>
                   <button onClick={() => setCash('OUT')}>Cash out</button>
-                  {shift.mayClose && <button style={s.primary} onClick={() => setClosing(true)}>Close shift</button>}
+                  {shift.mayClose && <CloseButton onClick={() => setClosing(true)} />}
                 </div>
               </section>
 

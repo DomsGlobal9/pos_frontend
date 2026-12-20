@@ -3,7 +3,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import { MessageCircle, Loader2, Smartphone, QrCode, RefreshCw } from 'lucide-react'
 import { useQuery } from '../lib/query.js'
-import { loadWhatsApp, linkWhatsApp, unlinkWhatsApp, messageFor } from '../lib/api.js'
+import { useOutletContext } from 'react-router-dom'
+import { loadWhatsApp, linkWhatsApp, unlinkWhatsApp, setAutoSendBill, messageFor } from '../lib/api.js'
 import { askYesNo } from './Ask.jsx'
 
 /*
@@ -15,7 +16,7 @@ import { askYesNo } from './Ask.jsx'
  *   A QR lasts about 20 s: a fresh one is fetched every 18 s while it is on screen, five times, then a button.
  *   A code is fetched only when asked (each one starts the link afresh on WhatsApp's side).
  *   While linking, the state is checked every 2.5 s; "Connected" closes the panel by itself.
- *   A person presses Send on each bill -- one bill per press, never automatic (the service's rule).
+ *   Bills go by themselves after a sale (20 Dec, owner), one per bill; a switch here turns that off.
  */
 const LABEL = { CONNECTED: 'Connected', LINKING: 'Being linked', DISCONNECTED: 'Disconnected', LOGGED_OUT: 'Logged out', NOT_LINKED: 'Not linked' }
 const TONE = { CONNECTED: 'good', LINKING: 'brand', DISCONNECTED: 'warn', LOGGED_OUT: 'warn', NOT_LINKED: '' }
@@ -33,6 +34,20 @@ export default function WhatsAppSettings() {
   const account = w?.account
   const status = account?.status
   const connected = status === 'CONNECTED'
+
+  // 20 Dec: bills go by themselves after a sale unless the owner turns it off.
+  const shopCtx = (useOutletContext() ?? {})?.shop
+  const autoOn = shopCtx?.shop?.autoSendBill !== false
+  const [autoBusy, setAutoBusy] = useState(false)
+  async function setAuto(on) {
+    setAutoBusy(true)
+    try {
+      await setAutoSendBill(on)
+      await queryClient.invalidateQueries({ queryKey: ['shop'] })
+      toast.success(on ? 'Bills will go by themselves.' : 'Bills go only when someone presses WhatsApp.')
+    } catch (err) { toast.error(messageFor(err)) }
+    finally { setAutoBusy(false) }
+  }
 
   const done = (fresh) => {
     setPanel(null)
@@ -88,8 +103,15 @@ export default function WhatsAppSettings() {
             </div>
           ) : <p style={s.muted}>Sign in at the till to link the shop's WhatsApp.</p>}
 
+          <label style={s.autoRow}>
+            <input type="checkbox" checked={autoOn} disabled={autoBusy} onChange={e => setAuto(e.target.checked)} style={{ width: 20, height: 20, flex: 'none' }} />
+            <span>
+              <b>Send each bill by itself</b>
+              <span style={{ ...s.muted, display: 'block' }}>After a sale, the bill goes to the customer's WhatsApp on its own when the customer has a phone number. Turn off to send only when someone presses WhatsApp.</span>
+            </span>
+          </label>
           <p style={s.muted}>
-            A bill goes when the cashier presses <b>WhatsApp</b> on it, one per press. A newly linked number sends
+            A newly linked number sends
             about 40 messages a day for its first two weeks, then 200, and anyone who replies STOP gets nothing more.
           </p>
         </>
@@ -213,6 +235,7 @@ const s = {
   icon: { display: 'grid', placeItems: 'center', width: 36, height: 36, borderRadius: 12, background: 'var(--brand-tint)', color: 'var(--brand-deep)', flex: 'none' },
   stateRow: { display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   muted: { color: 'var(--ink-soft)', fontSize: 13, margin: 0 },
+  autoRow: { display: 'flex', gap: 10, alignItems: 'flex-start', cursor: 'pointer' },
   actions: { display: 'flex', gap: 8, flexWrap: 'wrap' },
   primary: { background: 'var(--accent)', color: '#fff', borderColor: 'var(--accent)' },
   panel: { display: 'grid', gap: 12, padding: 14, borderRadius: 14, border: '1px solid var(--line)', background: 'var(--bg, #fff)' },

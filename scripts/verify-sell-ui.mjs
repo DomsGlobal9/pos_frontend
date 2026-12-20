@@ -66,7 +66,7 @@ try {
 
   await search.fill('kanchipuram');
   await search.press('Enter');
-  await page.getByRole('button', { name: /colours and sizes/ }).first().click();
+  await page.getByRole('button', { name: /\d+ colours?( · \d+ sizes?)?/ }).first().click();
   await page.getByRole('dialog', { name: /Choose/ }).getByRole('button', { name: /Bottle green/ }).waitFor();
   const picker = await page.getByRole('dialog', { name: /Choose/ }).innerText();
   ok('a saree in several colours opens the colour picker, with stock per colour', /Maroon/.test(picker) && /Bottle green/.test(picker) && /(left|last one|none left)/.test(picker));

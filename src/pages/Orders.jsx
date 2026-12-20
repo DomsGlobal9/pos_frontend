@@ -7,8 +7,9 @@ import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
 import {
   loadOrders, loadBill, collectOnOrder, writeOffOrder, markOrderReady, handOverOrder,
-  rupees, messageFor
+  rupees, messageFor, tellOrderReady
 } from '../lib/api.js'
+import { tellUser } from '../components/Ask.jsx'
 import { newOnceKey } from '../lib/basket.js'
 import { waLink } from '../lib/whatsapp.js'
 import PaymentPanel from '../components/PaymentPanel.jsx'
@@ -202,6 +203,18 @@ export function OrderDetail() {
     }
   }
 
+  // 20 Dec: sent from the shop's own WhatsApp when it is linked; a failure is one line and the cashier can still use their own phone.
+  const shopCanSend = shop?.whatsappReady === true && !!data?.customer?.phone
+  const [telling, setTelling] = useState(false)
+  async function tell() {
+    if (telling) return
+    setTelling(true)
+    try {
+      const { to } = await tellOrderReady(id, newOnceKey())
+      toast.success(`Sent to ${to} on WhatsApp.`)
+    } catch (err) { tellUser(messageFor(err)) } finally { setTelling(false) }
+  }
+
   async function ready() {
     setBusy(true)
     try {
@@ -361,8 +374,13 @@ export function OrderDetail() {
           if (!ready && !due) return null
           return (
             <div style={s.actions}>
-              {ready && <a href={ready} target="_blank" rel="noreferrer" className="btn-like" aria-label="Tell them it is ready on WhatsApp"><MessageCircle size={16} aria-hidden="true" />Tell them it&apos;s ready</a>}
-              {due && !ready && <a href={due} target="_blank" rel="noreferrer" className="btn-like" aria-label="Remind them on WhatsApp what is due"><MessageCircle size={16} aria-hidden="true" />Remind about {rupees(data.owedPaise)}</a>}
+              {/* From the shop's own number when it is linked (20 Dec), kept with the bill's sends; the cashier's phone otherwise. */}
+              {ready && (shopCanSend
+                ? <button type="button" disabled={telling} onClick={() => tell()} aria-label="Tell them it is ready on WhatsApp"><MessageCircle size={16} aria-hidden="true" />{telling ? 'Sending…' : 'Tell them it\u2019s ready'}</button>
+                : <a href={ready} target="_blank" rel="noreferrer" className="btn-like" aria-label="Tell them it is ready on WhatsApp"><MessageCircle size={16} aria-hidden="true" />Tell them it&apos;s ready</a>)}
+              {due && !ready && (shopCanSend
+                ? <button type="button" disabled={telling} onClick={() => tell()} aria-label="Remind them on WhatsApp what is due"><MessageCircle size={16} aria-hidden="true" />{telling ? 'Sending…' : `Remind about ${rupees(data.owedPaise)}`}</button>
+                : <a href={due} target="_blank" rel="noreferrer" className="btn-like" aria-label="Remind them on WhatsApp what is due"><MessageCircle size={16} aria-hidden="true" />Remind about {rupees(data.owedPaise)}</a>)}
             </div>
           )
         })()}

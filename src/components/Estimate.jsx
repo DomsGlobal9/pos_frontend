@@ -5,6 +5,7 @@ import { paperWidthMm } from '../lib/device.js'
 import { lineTotal, offerOn, unitPrice } from '../lib/basket.js'
 import { waLink } from '../lib/whatsapp.js'
 import useEscape from '../lib/useEscape.js'
+import { askText, tellUser } from './Ask.jsx'
 import { isMeasured, qtyText, perUnitPaise } from '../lib/units.js'
 
 /**
@@ -45,7 +46,7 @@ export default function Estimate({ shop, lines, totals, offers, customer, onClos
           <button onClick={() => window.print()} style={s.primary}>Print</button>
           {(() => {
             // Laid out like the bill and credit-note messages (3 Dec): the shop first, a line each, paise shown.
-            const href = customer && waLink(customer.phone, [
+            const text = [
               `*${shop?.shopName ?? 'The shop'}*`,
               `Estimate, valid until ${day(until)}`,
               '',
@@ -54,8 +55,17 @@ export default function Estimate({ shop, lines, totals, offers, customer, onClos
               '',
               `Estimated total: ${inr(totals.totalPaise)} (incl. all taxes)`,
               'This is an estimate, not a bill.'
-            ].join('\n'))
-            return href ? <a href={href} target="_blank" rel="noreferrer">WhatsApp</a> : null
+            ].join('\n')
+            const href = customer && waLink(customer.phone, text)
+            if (href) return <a href={href} target="_blank" rel="noreferrer">WhatsApp</a>
+            // 20 Dec: with no customer on the bill there was no button at all. Ask for the number instead.
+            return <button type="button" onClick={async () => {
+              const typed = await askText('WhatsApp number to send the estimate to', '', { placeholder: '98765 43210', inputMode: 'tel', confirmLabel: 'Open WhatsApp' })
+              if (typed === null) return
+              const link = waLink(typed, text)
+              if (!link) { tellUser('That is not a phone number. Type the 10 digits.'); return }
+              window.open(link, '_blank', 'noopener,noreferrer')
+            }}>WhatsApp</button>
           })()}
           <button onClick={onClose}>Close</button>
         </div>

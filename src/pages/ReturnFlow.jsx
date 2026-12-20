@@ -217,7 +217,7 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
   function scanBack(event) {
     event.preventDefault()
     const q = (scanBox.current?.value ?? '').trim().toLowerCase()
-    if (!q) return
+    if (!q) { toast.error('Scan or type the piece’s code first.'); scanBox.current?.focus(); return }   // 20 Dec: an empty box did nothing
     const same = l => (l.barcode ?? '').toLowerCase() === q || (l.itemCode ?? '').toLowerCase() === q
     const line = info.lines.find(l => same(l) && l.remainingQty > 0)
     if (line?.unit?.returnable === false) {

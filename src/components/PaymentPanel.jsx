@@ -8,6 +8,7 @@ import { closeUpiQr, checkVoucher, messageFor } from '../lib/api.js'
 import toast from 'react-hot-toast'
 import { Banknote, QrCode, CreditCard, Wallet, Star, Landmark, FileText, Gift } from 'lucide-react'
 import Kbd from './Kbd.jsx'
+import { tellUser } from './Ask.jsx'
 
 /**
  * WF-PAY-01. POS-PAY-001..010.
@@ -152,6 +153,8 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
         voucherBusy: false, voucherCheck: v,
         ...(v.usablePaise > 0 ? { amount: String(Math.min(v.usablePaise, room) / 100), voucherCode: v.code } : {})
       })
+      // 20 Dec: a blocked voucher said so twice, in red text. Once, as a pop-up.
+      if (!(v.usablePaise > 0)) tellUser(v.reason ?? 'This voucher cannot be used.')
     } catch (err) {
       update(index, { voucherBusy: false })
       toast.error(messageFor(err))
@@ -433,9 +436,7 @@ export default function PaymentPanel({ totalPaise, enabledMethods, onCancel, onC
                     {row.voucherCheck.expiresAt ? ` · valid till ${new Date(row.voucherCheck.expiresAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}.
                     {' '}Held in Inventory when the sale is saved.
                   </p>
-                ) : (
-                  <p style={s.problem} role="status">{row.voucherCheck.reason ?? 'This voucher cannot be used.'}</p>
-                ))}
+                ) : null)}
               </>
             )}
 
@@ -527,7 +528,7 @@ function rowProblem(row) {
   if (row.method === 'CREDIT' || row.method === 'POINTS') return null
   if (row.method === 'VOUCHER') {
     if (!row.voucherCheck) return 'Type the voucher code and press Check.'
-    if (row.voucherCheck.usablePaise <= 0) return row.voucherCheck.reason ?? 'This voucher cannot be used.'
+    if (row.voucherCheck.usablePaise <= 0) return 'Use another voucher, or another way to pay.'   // the reason itself was shown once, as a pop-up
     if (amount > row.voucherCheck.usablePaise) return `Only ${rupees(row.voucherCheck.usablePaise)} of this voucher can be used.`
     return null
   }

@@ -196,7 +196,27 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
    * Null outside a route (the public receipt renders on its own), so read it defensively. A till
    * that cannot send for itself offers Share instead -- see the toolbar below.
    */
-  const whatsappReady = (useOutletContext() ?? {})?.shop?.whatsappReady === true
+  const outlet = useOutletContext() ?? {}
+  const whatsappReady = outlet?.shop?.whatsappReady === true
+
+  /*
+   * SENT BY ITSELF (20 Dec, owner: every message goes by itself, with a setting to turn it off -- Settings, WhatsApp).
+   * Only on the screen right after a sale (onDone), only when the shop's own number is linked, the bill has a customer
+   * with a phone, and the shop has not turned it off. Once per bill: the once-key is the bill's own, so a screen drawn
+   * twice, or a reload, makes the server replay the one message rather than send another. A failure is one line and
+   * leaves the bill as it was; the Send button is still there.
+   */
+  const autoSent = useRef(null)
+  const wantAuto = !publicView && !!onDone && whatsappReady && outlet?.shop?.shop?.autoSendBill !== false && !!sale.customer?.phone
+  useEffect(() => {
+    if (!wantAuto || autoSent.current === sale.id) return
+    autoSent.current = sale.id
+    sendReceiptWhatsApp(sale.id, `auto-bill-${sale.id}`)
+      .then(({ send }) => toast.success(`Sent to ${send.to} on WhatsApp.`))
+      .catch(error => toast.error(`The bill was not sent on WhatsApp: ${messageFor(error)}`))
+      .finally(() => queryClient.invalidateQueries({ queryKey: ['sends', sale.id] }))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantAuto, sale.id])
   /*
    * wa.me wants digits with the country code and no plus. The bill's own web address goes in the
    * message so the customer gets the real document, not a screenshot of one -- the same link the

@@ -415,6 +415,18 @@ export async function sendCreditNote(returnId, onceKey) {
   return data.data
 }
 
+/** "Your order is ready" / what is owed, from the shop's own WhatsApp (20 Dec). */
+export async function tellOrderReady(saleId, onceKey) {
+  const { data } = await api.post(`/orders/${saleId}/tell`, { onceKey }, { timeout: 30_000 })
+  return data.data
+}
+
+/** Send each bill on WhatsApp by itself after the sale (20 Dec). Owner-only. */
+export async function setAutoSendBill(on) {
+  const { data } = await api.put('/shop/auto-send-bill', { on })
+  return data.data
+}
+
 /** How long the till waits with nothing happening before asking for a PIN: 10, 30, 60, 240, or 0 = never (12 Nov). */
 export async function setIdleSignOut(minutes) {
   const { data } = await api.put('/shop/idle-sign-out', { minutes })

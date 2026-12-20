@@ -59,6 +59,7 @@ const LABEL = {
   'shop.payment_methods_set': 'Ways to pay changed',
   'shop.logo_set': 'Logo changed',
   'sale.offers_applied': 'Offers applied',
+  'shop.auto_send_set': 'Sending bills by itself changed',
   'items.imported': 'Items imported from a file',
   'receipt.sent': 'Bill sent to the customer',
   'credit.paid_out': 'Store credit paid out in money',

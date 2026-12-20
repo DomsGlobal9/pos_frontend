@@ -1,4 +1,5 @@
 import { rupees } from '../lib/api.js'
+import { variantWords } from '../lib/variantWords.js'
 import { offerOn } from '../lib/basket.js'
 import { isMeasured, qtyText, stepOf, perUnitPaise } from '../lib/units.js'
 
@@ -21,7 +22,7 @@ export default function TakingInstead({ s, query, setQuery, find, results, choos
                 <span>
                   {item.name}
                   <span style={s.muted}>
-                    {' '}{item.priceFromPaise ? `${item.variantCount} colours and sizes` : [item.colour, item.size].filter(Boolean).join(' · ')}
+                    {' '}{item.priceFromPaise ? variantWords(item) : [item.colour, item.size].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 <b>{item.priceFromPaise ? `from ${rupees(item.priceFromPaise)}` : rupees(item.pricePaise)}</b>
