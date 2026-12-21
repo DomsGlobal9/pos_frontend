@@ -90,7 +90,11 @@ try {
   ok('the owner\'s card says computer or tablet, never a phone to bill on', !/tablet or phone/.test(await text()));
   const mail = fs.readFileSync(process.env.DEV_MAIL_FILE, 'utf8').trim().split('\n').map(l => JSON.parse(l)).find(m => m.to === OWNER);
   ok('the owner is emailed a link, told to open it on a computer or tablet', /\/welcome#/.test(mail?.text ?? '') && /computer or tablet, not a phone/.test(mail.text) && !/tablet or phone/.test(mail.text), mail?.text);
+  // Too many tries from one computer, or no internet: the link is not to blame, and must not be called dead.
+  await p.route('**/auth/welcome/info', r => r.fulfill({ status: 429, json: { success: false, message: 'Too many tries from this device. Wait a few minutes and try again.' } }));
   await p.goto(/https?:\/\/\S+\/welcome#\S+/.exec(mail.text)[0].replace(/^https?:\/\/[^/]+/, WEB));
+  ok('told to wait: the page says the link still works, not that it cannot be used', await see('The link still works.') && !/cannot be used/.test(await text())); await shot('sa-0-wait');
+  await p.unroute('**/auth/welcome/info'); await btn('Try again').click();
   await p.locator('#new-password').fill(PW); await p.locator('#again-password').fill(PW); await p.locator('#new-pin').fill(PIN.Anjali);
   await p.getByRole('form', { name: 'Set up your sign-in' }).locator('button[type=submit]').click();
   await p.waitForURL(u => !u.pathname.startsWith('/welcome'), { timeout: 20_000 });

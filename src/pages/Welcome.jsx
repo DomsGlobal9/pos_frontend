@@ -28,6 +28,8 @@ export default function Welcome({ mode = 'welcome' }) {
   const [token] = useState(() => window.location.hash.replace(/^#/, ''))
   const [info, setInfo] = useState(null)
   const [problem, setProblem] = useState(null)
+  // The link could not be CHECKED (too many tries, no internet, the server restarting): nothing is wrong with the link itself.
+  const [notNow, setNotNow] = useState(false)
   const [form, setForm] = useState({ password: '', again: '', pin: '' })
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -36,8 +38,18 @@ export default function Welcome({ mode = 'welcome' }) {
     // Off the address bar and out of the history straight away.
     if (window.location.hash) window.history.replaceState(null, '', window.location.pathname)
     if (!token) { setProblem('Open the link you were sent. This page needs it.'); return }
-    post(`${base}/info`, { token }).then(setInfo, err => setProblem(messageFor(err)))
+    check()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token, base])
+
+  function check() {
+    setProblem(null); setNotNow(false)
+    post(`${base}/info`, { token }).then(setInfo, err => {
+      const status = err?.response?.status
+      setNotNow(!status || status === 429 || status >= 500)
+      setProblem(messageFor(err))
+    })
+  }
 
   async function submit(e) {
     e.preventDefault()
@@ -56,7 +68,9 @@ export default function Welcome({ mode = 'welcome' }) {
   }
 
   // The frame's words: what this link is for, or why it cannot be used.
-  const side = problem && !info
+  const side = problem && !info && notNow
+    ? { scene: 'shut', caption: 'Nothing is lost: the link waits for you.', title: 'Your link could not be checked just now', subtitle: 'The link still works. Try again in a few minutes, and keep this page open.' }
+    : problem && !info
     ? { scene: 'shut', caption: 'Each link works once, and only the newest one works.', title: 'This link cannot be used', subtitle: reset
         ? 'Ask for a new link with "Forgot your password?" on the sign-in screen. The newest link is the one that works.'
         : 'If you have set your password already, sign in at the POS. Otherwise ask for a new link.' }
@@ -103,7 +117,9 @@ export default function Welcome({ mode = 'welcome' }) {
       {!info && problem && (
         <div style={s.form}>
           <AfProblem>{problem}</AfProblem>
-          <button type="button" className="af-go" style={afPrimary(false)} onClick={() => navigate('/', { replace: true })}>Go to sign in<ArrowRight size={18} aria-hidden="true" /></button>
+          {notNow
+            ? <button type="button" className="af-go" style={afPrimary(false)} onClick={check}>Try again<ArrowRight size={18} aria-hidden="true" /></button>
+            : <button type="button" className="af-go" style={afPrimary(false)} onClick={() => navigate('/', { replace: true })}>Go to sign in<ArrowRight size={18} aria-hidden="true" /></button>}
         </div>
       )}
     </AuthFrame>
