@@ -444,7 +444,7 @@ function BillOnScreen({ sale, banner = true }) {
                 key={p.id}
                 method={p.method}
                 label={p.status === 'WRITTEN_OFF' ? 'Written off' : (METHOD[p.method] ?? p.method)}
-                note={p.status === 'NEEDS_CHECKING' ? 'Being checked' : p.status === 'VOID' ? 'Not received' : p.reference ? p.reference : null}
+                note={p.status === 'NEEDS_CHECKING' ? 'Being checked' : p.status === 'VOID' ? 'Not received' : leftOnVoucher(p) ?? (p.reference ? p.reference : null)}
                 noteTone={p.status === 'NEEDS_CHECKING' ? 'warn' : p.status === 'VOID' ? 'bad' : null}
                 amount={rupees(p.amountPaise)}
               />
@@ -609,6 +609,8 @@ function SheetTotals({ sale }) {
             */}
           {p.status === 'NEEDS_CHECKING' && <span style={s.pending}> (being checked)</span>}
           {p.status === 'VOID' && <span style={s.pending}> (not received)</span>}
+          {/* 21 Dec: what is still on the voucher (Inventory's figure at the time). */}
+          {leftOnVoucher(p) && <div style={s.pending}>{leftOnVoucher(p)}</div>}
         </span>
         <span>{rupees(p.amountPaise)}</span>
       </div>
@@ -739,6 +741,8 @@ const printCss = () => `
 }
 `
 
+/** A gift voucher paid on this bill: what it has left, when Inventory said (21 Dec). */
+const leftOnVoucher = (p) => (p.method === 'VOUCHER' && p.voucherLeftPaise != null && p.reference ? `Left on ${p.reference}: ${rupees(p.voucherLeftPaise)}` : null)
 const METHOD = { CASH: 'Cash', BANK_TRANSFER: 'Bank transfer', CHEQUE: 'Cheque', UPI: 'UPI', CARD: 'Card', CREDIT: 'Store credit', EXCHANGE: 'Exchange credit', POINTS: 'Points', VOUCHER: 'Gift voucher' }
 
 const s = {

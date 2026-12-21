@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { quoteBasket, loadWallet, messageFor } from './api.js'
+import { occasionBadges } from './occasions.js'
 
 /*
  * What Inventory says about the bill on the till: its offers, and the customer's points, store credit and
@@ -79,7 +80,7 @@ export function useCustomerWallet({ askingMoney, customer, connected, totalPaise
     setGroups([])
     if (!customer || !connected || !navigator.onLine) return
     let alive = true
-    loadWallet(customer.id, 0).then(r => { if (alive && r?.ok) setGroups(r.wallet.groups ?? []) }).catch(() => {})
+    loadWallet(customer.id, 0).then(r => { if (alive && r?.ok) setGroups([...occasionBadges(r.wallet.occasions), ...(r.wallet.groups ?? [])]) }).catch(() => {})
     return () => { alive = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [customer?.id, connected])

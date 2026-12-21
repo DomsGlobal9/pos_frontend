@@ -37,6 +37,7 @@ const WHERE = { WAITING: 'Waiting', READY: 'Ready to collect', HANDED_OVER: 'Han
 const ORDERS_SHOWN = 100
 
 export function Orders() {
+  const { shop: till } = useOutletContext() ?? {}
   const [tab, setTab] = useState('ALL')
   const [q, setQ] = useState('')
 
@@ -51,6 +52,10 @@ export function Orders() {
   return (
     <div className="screen">
       <div className="screen-head"><h1>Orders</h1></div>
+      {/* 21 Dec (#41): a customer's online order is not on this list, and the counter should not look for it here. */}
+      <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '0 0 8px' }}>
+        Orders kept or taken at this till are listed here. Online orders are not: {till?.boutiqueRun ? 'they are in the Boutique app' : 'they are in Inventory'}.
+      </p>
 
       <div className="chip-strip" role="tablist">
         {TABS.map(t => (
