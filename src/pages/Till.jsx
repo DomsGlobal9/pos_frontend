@@ -58,6 +58,28 @@ import VoucherSale from '../components/VoucherSale.jsx'
  * takes it back after every add, every dialog and every error. A scan that lands nowhere is a scan
  * the cashier does not notice losing.
  */
+/** The Sell screen of a shop with no items yet: what to do first, for whoever is looking at it. */
+function NothingToSell({ shop }) {
+  const owner = (shop?.permissions ?? []).includes('settings:manage')
+  const elsewhere = shop?.boutiqueRun ? 'the Boutique app' : shop?.inventoryConnected ? 'Inventory' : null
+  return (
+    <>
+      <b style={{ fontSize: 16 }}>Nothing to sell yet.</b>
+      <span style={s.muted}>
+        {elsewhere ? `This shop's items come from ${elsewhere}. None are on this till yet.`
+          : owner ? 'Add your first item, or bring in your list from Excel.'
+          : 'The owner adds the items under More, then Items.'}
+      </span>
+      {owner && !elsewhere && (
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center', marginTop: 10 }}>
+          <Link to="/items" state={{ add: true }} className="btn-like" style={s.firstItem}>Add an item</Link>
+          <Link to="/connections" className="btn-like">Import from Excel</Link>
+        </div>
+      )}
+    </>
+  )
+}
+
 export default function Till() {
   // Read once, lazily. Passing loadDraft itself rather than calling it keeps localStorage out of
   // every render.
@@ -701,8 +723,13 @@ export default function Till() {
           {lines.length === 0 && results.length === 0 && (
             <div style={s.empty}>
               <span style={s.emptyIcon}><ScanBarcode size={30} aria-hidden="true" /></span>
-              <b style={{ fontSize: 16 }}>Scan an item to start.</b>
-              <span style={s.muted}>Or type a name or code in the box above.</span>
+              {/* A new shop has nothing to scan (21 Dec, standalone run: the owner landed here with no word of what to do first). */}
+              {search.itemCount === 0 ? <NothingToSell shop={shop} /> : (
+                <>
+                  <b style={{ fontSize: 16 }}>Scan an item to start.</b>
+                  <span style={s.muted}>Or type a name or code in the box above.</span>
+                </>
+              )}
             </div>
           )}
 
@@ -908,6 +935,7 @@ const s = {
   },
   searchIcon: { position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', color: 'var(--ink-soft)', pointerEvents: 'none' },
   search: { minHeight: 56, paddingLeft: 48, fontSize: 17, borderRadius: 16, boxShadow: 'var(--shadow)' },
+  firstItem: { background: 'var(--accent)', borderColor: 'var(--accent)', color: '#fff' },
   empty: {
     display: 'grid', justifyItems: 'center', gap: 6, textAlign: 'center', padding: '48px 16px',
     color: 'var(--ink)', background: 'var(--panel)', borderRadius: 'var(--radius)', border: '1px dashed var(--line-strong)'

@@ -414,7 +414,7 @@ function Ready({ done, onAnother }) {
   const byPhone = done.signInWith && !String(done.signInWith).includes('@')
   const copy = async () => { try { await navigator.clipboard.writeText(done.ownerLink); setCopied(true) } catch { setCopied(false) } }
   const wa = byPhone && done.ownerLink
-    ? `https://wa.me/91${String(done.signInWith).replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Your ScaleEzy POS is ready. Open this link to choose your password and PIN (it works once, for 7 days): ${done.ownerLink}`)}`
+    ? `https://wa.me/91${String(done.signInWith).replace(/\D/g, '').slice(-10)}?text=${encodeURIComponent(`Your ScaleEzy POS is ready. Open this link on the shop's computer or tablet, not on a phone, to choose your password and PIN (it works once, for 7 days): ${done.ownerLink}`)}`
     : null
   return (
     <div style={s.page}>
@@ -446,9 +446,9 @@ function Ready({ done, onAnother }) {
         <h2 style={s.heading}>Give this to the owner</h2>
         <ol style={s.steps}>
           {done.ownerLink
-            ? <li>Open the sign-in link{done.ownerLinkEmailed ? <> from the email to <b>{done.signInWith}</b></> : ' we sent you'}, choose a password and a 4-digit PIN.</li>
+            ? <li>On the shop's computer or tablet (not a phone), open the sign-in link{done.ownerLinkEmailed ? <> from the email to <b>{done.signInWith}</b></> : ' we sent you'}, choose a password and a 4-digit PIN.</li>
             : <li>Open <b>{address}</b> and <b>Open the till</b> with <b>{done.signInWith}</b> and your password.</li>}
-          <li>On the shop's computer, tablet or phone, open <b>{address}</b> and <b>Open the till</b> with <b>{done.signInWith}</b>. Then tap your name and type your PIN.</li>
+          <li>On the shop's computer or tablet, open <b>{address}</b> and <b>Open the till</b> with <b>{done.signInWith}</b>. Then tap your name and type your PIN.</li>
           <li><b>More → Staff</b>: add your managers and cashiers — a name, a role and a PIN each.</li>
           <li><b>More → Items</b>: add what you sell (name, price, GST, and a barcode if it has one), or import an Excel sheet. Print barcode labels from there too.</li>
           <li><b>More → Settings</b>: your UPI ID, so customers see a QR to pay, and your logo for the bill.</li>

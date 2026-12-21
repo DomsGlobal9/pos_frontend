@@ -53,9 +53,12 @@ export function Orders() {
     <div className="screen">
       <div className="screen-head"><h1>Orders</h1></div>
       {/* 21 Dec (#41): a customer's online order is not on this list, and the counter should not look for it here. */}
-      <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '0 0 8px' }}>
-        Orders kept or taken at this till are listed here. Online orders are not: {till?.boutiqueRun ? 'they are in the Boutique app' : 'they are in Inventory'}.
-      </p>
+      {/* Only for a shop that has such an app: a shop on its own has no online orders and no Inventory (21 Dec, standalone run). */}
+      {(till?.inventoryConnected || till?.boutiqueRun) && (
+        <p style={{ color: 'var(--ink-soft)', fontSize: 13, margin: '0 0 8px' }}>
+          Orders kept or taken at this till are listed here. Online orders are not: {till.boutiqueRun ? 'they are in the Boutique app' : 'they are in Inventory'}.
+        </p>
+      )}
 
       <div className="chip-strip" role="tablist">
         {TABS.map(t => (

@@ -34,7 +34,7 @@ const PERIODS = [
 ]
 
 export default function Reports() {
-  const { device } = useOutletContext() ?? {}
+  const { device, shop } = useOutletContext() ?? {}
   const wide = device && !isTouchFirst(device)
   const [period, setPeriod] = useState('today')
   const [custom, setCustom] = useState({ from: daysAgo(6), to: daysAgo(0) })
@@ -97,7 +97,8 @@ export default function Reports() {
 
           {/* Full width: six money columns did not fit half the screen, and the last was cut off (7 Dec). */}
           {/* POS-RPT-007 */}
-          <Card title="GST">
+          {/* Not for a shop with no GSTIN that charged none: a table of zeros (21 Dec, standalone run). */}
+          {(shop?.shop?.gstin || r.tax.some(t => t.net.tax !== 0)) && <Card title="GST">
             {r.tax.length === 0 ? <p style={s.muted}>No bills.</p> : (
               <div style={{ overflowX: 'auto' }}>
                 <table style={s.table}>
@@ -120,7 +121,7 @@ export default function Reports() {
               </div>
             )}
             <p style={s.muted}>After credit notes. Charged on bills less reversed on returns, by the rate each line was billed at.</p>
-          </Card>
+          </Card>}
 
           <div style={wide ? s.twoCol : s.oneCol}>
             <div style={s.col}>

@@ -143,5 +143,6 @@ export function useItemSearch({ onFound, onMiss, paused }) {
     setResults([])
   }
 
-  return { query, setQuery, results, setResults, noMatch, busy, find, afterAdd }
+  // How many items the shop sells: null until the list is here (or when it could not be had).
+  return { query, setQuery, results, setResults, noMatch, busy, find, afterAdd, itemCount: scanList?.items ? scanList.items.length : null }
 }

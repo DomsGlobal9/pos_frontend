@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
@@ -28,6 +28,7 @@ const today = () => {
 }
 
 export default function DayClose() {
+  const { shop } = useOutletContext() ?? {}
   const [date, setDate] = useState(today)
   const [busy, setBusy] = useState(false)
   const queryClient = useQueryClient()
@@ -180,7 +181,8 @@ export default function DayClose() {
                   <Line label="Discounts given" value={-(f.bills.discountPaise - f.bills.offersPaise)} />
                 </>
               )}
-            <Line label="Includes GST" value={f.bills.taxPaise} muted />
+            {/* A shop that charges no GST has no such line (21 Dec). */}
+            {(shop?.shop?.gstin || f.bills.taxPaise !== 0) && <Line label="Includes GST" value={f.bills.taxPaise} muted />}
             <Line label="Net sales" value={f.bills.netPaise} strong />
             <Line label={`Returns (${f.returns.count})`} value={-f.returns.totalPaise} />
           </section>

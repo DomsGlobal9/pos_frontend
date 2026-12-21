@@ -1,7 +1,7 @@
 import { cloneElement, useState } from 'react'
 import { useHint } from '../lib/hints.js'
 import { GST_HOW } from '../lib/gst.js'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
@@ -35,7 +35,8 @@ export default function Items() {
   // Standalone stock (28 Oct): all items, the low ones, or the ones out; and whose stock panel is open.
   const [stock, setStock] = useState('')
   const [open, setOpen] = useState(null)
-  const [form, setForm] = useState(null)
+  // "Add an item" on an empty Sell screen opens straight on the form.
+  const [form, setForm] = useState(useLocation().state?.add ? { ...EMPTY } : null)
   const [busy, setBusy] = useState(false)
   const queryClient = useQueryClient()
 
