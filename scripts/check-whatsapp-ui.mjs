@@ -91,6 +91,29 @@ try {
   ok('and the bill is still there, unchanged', (await page.locator('body').innerText()).includes(sale.sale.invoiceNo));
   wa.stop.clear();
 
+  // ---- Activity tells a failed send from a sent one (21 Dec: both said "Bill sent to the customer") ----
+  // One row of each other kind is written straight in: the page reads the kind and the outcome from the row.
+  const kinds = [['CREDIT_NOTE', 'Credit note sent to the customer', 'Credit note not sent'],
+    ['GIFT_VOUCHER', 'Gift voucher sent to the buyer', 'Gift voucher not sent'],
+    ['ORDER_READY', 'Customer told the order is ready', 'Order message not sent']];
+  db(`await p.auditLog.createMany({ data: ${JSON.stringify(kinds.flatMap(([document]) => ['QUEUED', 'FAILED'].map(status => ({
+    clientId: 'dev-shop', action: 'receipt.sent', actorName: 'WA check', subject: `${document}-${status}-${run}`, detail: { channel: 'WHATSAPP', document, status }
+  }))))} }); return 1;`);
+  await signIn(page, 'owner', '/activity');
+  const rows = page.locator('.act-row');
+  await rows.first().waitFor();
+  const saying = async (subject) => (await rows.filter({ hasText: subject }).locator('b').allInnerTexts());
+  // Newest first: the STOP press was refused, the two before it were taken by WhatsApp.
+  eq('Activity: the refused press says "Bill not sent", the others "Bill sent to the customer"',
+    (await saying(sale.sale.invoiceNo)).filter(t => /^Bill (not )?sent/.test(t)).join(' | '),
+    'Bill not sent | Bill sent to the customer | Bill sent to the customer');
+  for (const [document, sent, notSent] of kinds) {
+    eq(`Activity names a ${document} that went`, (await saying(`${document}-QUEUED-${run}`)).join(), sent);
+    eq(`Activity names a ${document} that did not go`, (await saying(`${document}-FAILED-${run}`)).join(), notSent);
+  }
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  db(`await p.auditLog.deleteMany({ where: { clientId: 'dev-shop', actorName: 'WA check', subject: { endsWith: '-${run}' } } }); return 1;`);
+
   // ---- a walk-in has no number -------------------------------------------------------------
   const walkin = await call('owner', 'POST', '/sales', {
     onceKey: `wa-ui-walkin-${run}`, counterId: counter,

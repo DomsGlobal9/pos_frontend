@@ -91,6 +91,21 @@ const LABEL = {
   'shop.gst_registration_set': 'GST registration changed'
 }
 
+/*
+ * 21 Dec: a send that FAILED was listed as "Bill sent to the customer", and so were credit notes, gift vouchers
+ * and "your order is ready". The row already keeps both facts; this reads them. No `document` means a bill.
+ */
+const SENDS = {
+  CREDIT_NOTE: ['Credit note sent to the customer', 'Credit note not sent'],
+  GIFT_VOUCHER: ['Gift voucher sent to the buyer', 'Gift voucher not sent'],
+  ORDER_READY: ['Customer told the order is ready', 'Order message not sent']
+}
+const labelOf = (row) => {
+  if (row.action !== 'receipt.sent') return LABEL[row.action] ?? row.action
+  const [sent, notSent] = SENDS[row.detail?.document] ?? [LABEL['receipt.sent'], 'Bill not sent']
+  return row.detail?.status === 'FAILED' ? notSent : sent
+}
+
 export default function Audit() {
   const { data, isLoading, isError, error } = useQuery({ queryKey: ['audit'], queryFn: loadAudit })
 
@@ -111,7 +126,7 @@ export default function Audit() {
           return (
             <li key={row.id} style={s.row} className="act-row">
               <div>
-                <b>{LABEL[row.action] ?? row.action}</b>
+                <b>{labelOf(row)}</b>
                 {row.subject && <span style={s.muted}> · {row.subject}</span>}
               </div>
               <div style={s.muted}>
