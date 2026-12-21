@@ -150,6 +150,14 @@ export async function fits(page, label) {
 }
 
 /** No status codes, stack traces or internal words on a screen a shop sees. */
+/** A PIN box the browser's password manager leaves alone (21 Dec): not a password box, dots on screen, not remembered, not copied. */
+export const pinBoxFacts = (box) => box.evaluate(i => {
+  const copy = new ClipboardEvent('copy', { bubbles: true, cancelable: true });
+  i.dispatchEvent(copy);
+  return { type: i.type, dots: getComputedStyle(i).webkitTextSecurity, remembered: i.autocomplete !== 'off', copies: !copy.defaultPrevented, keys: i.inputMode };
+});
+export const PIN_BOX = { type: 'text', dots: 'disc', remembered: false, copies: false, keys: 'numeric' };
+
 export const noRawErrors = (t) => !/undefined|NaN|\[object Object\]|Error:|ECONN|Prisma|stack trace|status code|idempotency|outbox|Request failed/i.test(t);
 
 /** Wait until a condition holds (checked every 300 ms), up to `ms`. For a server far away, a fixed

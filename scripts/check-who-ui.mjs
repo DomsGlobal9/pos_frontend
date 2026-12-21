@@ -6,7 +6,7 @@
  *     node scripts/check-who-ui.mjs        (local stack: vite on 5175, API on 4007)
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
-import { signIn, ok, eq, finish, fits, PEOPLE } from './lib/pos.mjs';
+import { signIn, ok, eq, finish, fits, PEOPLE, pinBoxFacts, PIN_BOX } from './lib/pos.mjs';
 
 console.log('\ncheck-who-ui\n');
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -38,6 +38,8 @@ try {
   await person(PEOPLE.cashier.name).click();
   await heading(`Hi, ${PEOPLE.cashier.name}`).waitFor({ timeout: 5000 });
   ok('choosing a name: "Hi, <name>", with who is typing and where', /Cashier at Lakshmi Silks/.test(await page.locator('.who-me').innerText()));
+  eq('the PIN is not a password box, so Chrome offers no saved passwords; dots, not remembered, not copied', await pinBoxFacts(page.getByLabel('PIN', { exact: true })), PIN_BOX);
+  eq('no password box anywhere on the PIN step', await page.locator('input[type="password"]').count(), 0);
   eq('four empty PIN boxes', [await page.locator('.who-cell').count(), await filled()], [4, 0]);
   ok('Delete waits until there is something to delete', await page.getByRole('button', { name: 'Delete' }).isDisabled());
   await page.getByRole('button', { name: 'Not you?' }).click();
@@ -77,6 +79,18 @@ try {
   eq('...the boxes are left empty', await filled(), 0);
   ok('...and the cashier is told to type the PIN first', await page.getByText('That was a scan. Type your PIN first, then scan it.').isVisible());
   eq('...on the same one line: the pad did not move', Math.round(await padAt()), Math.round(before));
+  await page.waitForTimeout(400);
+  // 21 Dec: a scanner that pauses once, then sends a digit just after the fourth. Timed in the page, so exact.
+  await page.evaluate(async () => {
+    const key = (k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    const wait = (ms) => new Promise(r => setTimeout(r, ms));
+    document.activeElement?.blur();
+    for (const k of ['8', '9', '0']) { key(k); await wait(10); }
+    key('1'); await wait(45); key('2'); await wait(12); key('3');
+  });
+  await page.waitForTimeout(500);
+  eq('a scan with a pause after its fourth digit: still no PIN tried', tries, 0);
+  eq('...and the boxes are left empty', await filled(), 0);
   await page.waitForTimeout(400);
 
   // ---- the right PIN, typed on a keyboard --------------------------------------------------------------

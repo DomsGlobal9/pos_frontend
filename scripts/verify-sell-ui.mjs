@@ -10,7 +10,7 @@
  * the next sale. The database is read to count bills: a screen that says "done" is not proof.
  */
 import { chromium } from 'file:///D:/villy/api-super-admin/node_modules/playwright/index.mjs';
-import { WEB, SHOP, call, signIn, db, ok, eq, finish, fits, noRawErrors , eventually, answerAsked, utr } from './lib/pos.mjs';
+import { WEB, SHOP, call, signIn, db, ok, eq, finish, fits, noRawErrors , eventually, answerAsked, utr, pinBoxFacts, PIN_BOX } from './lib/pos.mjs';
 
 const SHOTS = process.argv[2] ?? null;
 const run = Date.now().toString(36);
@@ -103,6 +103,8 @@ try {
   ok('a cashier\'s price change asks for a manager, on top of the payment', /Manager approval needed/.test(await text()));
   await page.getByLabel('Reason').fill('Slight mark on the border');
   await page.getByLabel('Manager PIN').fill('0000');
+  eq('the manager PIN is not a password box either: no saved passwords offered, dots, not remembered, not copied', await pinBoxFacts(page.getByLabel('Manager PIN')), PIN_BOX);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.getByRole('button', { name: 'Approve' }).click();
   await page.getByText('That PIN was not recognised.').waitFor();
   const wrong = await page.getByRole('dialog', { name: 'Manager approval' }).innerText();

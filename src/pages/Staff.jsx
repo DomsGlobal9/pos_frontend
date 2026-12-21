@@ -80,7 +80,7 @@ export default function Staff() {
         <form onSubmit={add} style={s.card} aria-label="Add person">
           <label style={s.label}>Name<input value={adding.name} onChange={e => setAdding({ ...adding, name: e.target.value })} aria-label="Name" autoFocus placeholder="Ravi" /></label>
           <Role value={adding.role} onChange={role => setAdding({ ...adding, role })} />
-          <label style={s.label}>4-digit PIN<input value={adding.pin} onChange={e => setAdding({ ...adding, pin: e.target.value.replace(/\D/g, '').slice(0, 4) })} inputMode="numeric" aria-label="PIN" placeholder="0000" /></label>
+          <label style={s.label}>4-digit PIN<input value={adding.pin} onChange={e => setAdding({ ...adding, pin: e.target.value.replace(/\D/g, '').slice(0, 4) })} inputMode="numeric" autoComplete="off" aria-label="PIN" placeholder="0000" /></label>
           {needsPassword(adding.role) && (
             <>
               <label style={s.label}>Email or phone to open the till with (optional)<input value={adding.email} onChange={e => setAdding({ ...adding, email: e.target.value })} aria-label="Email" placeholder="suresh@yourshop.in" /></label>
@@ -108,7 +108,7 @@ export default function Staff() {
               <form onSubmit={save} style={{ display: 'grid', gap: 10, width: '100%' }} aria-label={`Change ${p.name}`}>
                 <label style={s.label}>Name<input value={editing.name} onChange={e => setEditing({ ...editing, name: e.target.value })} aria-label="Name" /></label>
                 {!p.isYou && <Role value={editing.role} onChange={role => setEditing({ ...editing, role })} />}
-                <label style={s.label}>New PIN (leave empty to keep)<input value={editing.pin} onChange={e => setEditing({ ...editing, pin: e.target.value.replace(/\D/g, '').slice(0, 4) })} inputMode="numeric" aria-label="New PIN" /></label>
+                <label style={s.label}>New PIN (leave empty to keep)<input value={editing.pin} onChange={e => setEditing({ ...editing, pin: e.target.value.replace(/\D/g, '').slice(0, 4) })} inputMode="numeric" autoComplete="off" aria-label="New PIN" /></label>
                 {needsPassword(editing.role) && (
                   <>
                     <label style={s.label}>Email to open the till with<input value={editing.email ?? ''} onChange={e => setEditing({ ...editing, email: e.target.value })} aria-label="Email" /></label>

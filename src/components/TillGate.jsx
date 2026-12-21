@@ -4,6 +4,7 @@ import { tillOpened, personIn, tillClosed } from '../lib/session.js'
 import { deviceId } from '../lib/device.js'
 import { askYesNo } from './Ask.jsx'
 import { AlertCircle, ArrowLeft, ArrowRight, ChevronRight, Delete, Eye, EyeOff, Loader2, Mail, Power, ScanLine, Store } from 'lucide-react'
+import PinBox from './PinBox.jsx'
 import AuthFrame, { AfProblem, afField, afLabel, afPrimary, afQuiet } from './AuthFrame.jsx'
 
 /**
@@ -169,9 +170,9 @@ export function WhoAtTill({ onDone }) {
   // fifth key can still call it off; a person (or a fast keypad) typing four digits never meets the wait.
   const [scanned, setScanned] = useState(false)
   const sending = useRef(null)
-  const submitSoon = (v) => { clearTimeout(sending.current); sending.current = setTimeout(() => tryPin(v), 80) }
+  const submitSoon = (v) => { clearTimeout(sending.current); sending.current = setTimeout(() => { sending.current = null; tryPin(v) }, 80) }
   useEffect(() => () => clearTimeout(sending.current), [])
-  useScanGuard(() => { clearTimeout(sending.current); setPin(''); setError(null); setScanned(true) })
+  useScanGuard(sending, () => { clearTimeout(sending.current); sending.current = null; setPin(''); setError(null); setScanned(true) })
   useEffect(() => { if (pin) setScanned(false) }, [pin])
   // A keyboard types the PIN too, wherever the focus is.
   useEffect(() => {
@@ -225,9 +226,9 @@ export function WhoAtTill({ onDone }) {
         <span className="who-me-text"><strong>{chosen.name}</strong><span>{roleWord(chosen.role)}{shopName ? ` at ${shopName}` : ''}</span></span>
         <button type="button" className="who-back" onClick={() => { setChosen(null); setPin(''); setError(null); setScanned(false) }}><ArrowLeft size={15} aria-hidden="true" />Not you?</button>
       </div>
-      <input ref={box} value={pin} inputMode="numeric" autoComplete="off" aria-label="PIN"
+      <PinBox ref={box} value={pin} aria-label="PIN"
         onChange={e => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setPin(v); if (v.length === 4) submitSoon(v) }}
-        style={s.pinBox} type="password" disabled={busy} />
+        style={s.pinBox} disabled={busy} />
       <div className={`who-cells${error ? ' is-wrong' : ''}`} aria-hidden="true" key={error ?? 'cells'}>
         {[0, 1, 2, 3].map(i => <span key={i} className={`who-cell${i < pin.length ? ' is-on' : ''}${i === pin.length && !busy ? ' is-next' : ''}`} />)}
       </div>
@@ -273,8 +274,11 @@ export function WhoAtTill({ onDone }) {
  * is four, a barcode is longer (8 Dec, later: three was too few -- a fast keypad, and the checks, type four that quick).
  * From the fifth key the burst is dropped -- the PIN about to go is called off, the rest of the digits, and the Enter at
  * its end, which would press a focused name -- the boxes are emptied, and the cashier is told what to do.
+ * 21 Dec: a scanner that paused once was missed, and its four digits went as a wrong PIN. So a fifth digit while a
+ * full PIN is waiting to go (80 ms) is a scan too, however the digits before it were spaced; and so is an Enter
+ * within 40 ms of the key before it, which would have pressed the focused name.
  */
-function useScanGuard(onScan) {
+function useScanGuard(sending, onScan) {
   const said = useRef(onScan)
   said.current = onScan
   useEffect(() => {
@@ -283,7 +287,7 @@ function useScanGuard(onScan) {
       const now = e.timeStamp || performance.now()
       fast = now - last < 40 ? fast + 1 : 0
       last = now
-      if (fast >= 4) inBurst = true
+      if (fast >= 4 || (sending.current ? /^\d$/.test(e.key) : e.key === 'Enter' && fast >= 1)) inBurst = true
       if (!inBurst) return
       e.preventDefault()
       e.stopPropagation()

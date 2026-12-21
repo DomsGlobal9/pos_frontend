@@ -91,6 +91,7 @@ try {
   await page.getByLabel('Name').fill(`Kiran ${run}`);
   await page.getByRole('button', { name: 'Manager', exact: true }).click();
   await page.getByLabel('PIN').fill('7351');
+  ok('Staff: the browser does not remember the PIN typed for a person', await page.getByLabel('PIN').getAttribute('autocomplete') === 'off');
   await page.getByLabel('Email').fill(`kiran-${run}@example.test`);
   await page.getByLabel('Password', { exact: true }).fill('kiran-pass-1');
   await page.getByRole('button', { name: 'Add', exact: true }).click();

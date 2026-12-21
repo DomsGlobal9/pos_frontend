@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { rupees } from '../lib/api.js'
 import useEscape from '../lib/useEscape.js'
+import PinBox from './PinBox.jsx'
 
 // How a payment is named in a sentence (3 Dec: the sheet said "₹500 BANK_TRANSFER").
 const PAID_BY = { CASH: 'cash', UPI: 'UPI payment', CARD: 'card payment', BANK_TRANSFER: 'bank transfer', CHEQUE: 'cheque', VOUCHER: 'gift voucher payment', CREDIT: 'store credit', POINTS: 'points', EXCHANGE: 'exchange credit', BALANCE: 'balance' }
@@ -57,10 +58,7 @@ export default function ApprovalSheet({ need, error, busy, onApprove, onCancel, 
 
         <label style={s.label}>
           Manager PIN
-          <input
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
+          <PinBox
             value={pin}
             onChange={e => setPin(e.target.value.replace(/[^0-9]/g, '').slice(0, 8))}
             aria-label="Manager PIN"
