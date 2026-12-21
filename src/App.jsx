@@ -90,6 +90,8 @@ const page = (el) => <Suspense fallback={<PageLoading />}>{el}</Suspense>
  * receipt link opens on a phone.
  * Later the same day (owner): a phone may open the first page and the sign-in; past the PIN nothing opens, so the
  * gate for the till sits inside AppShell, after its sign-in screens.
+ * 21 Dec (owner): the links to choose a password open on a phone too -- that is where the email or WhatsApp is read. They
+ * set the password and PIN and stop there (Welcome.jsx); Help and setup stay behind the gate.
  */
 const router = createBrowserRouter([
   // The customer's digital receipt, outside the till: no navigation, no sign-in. POS-RCPT-009.
@@ -97,9 +99,9 @@ const router = createBrowserRouter([
   // Setting up a new shop -- ScaleEzy staff, with the setup key. Outside the till: no sign-in.
   { path: '/setup', element: <PhoneGate>{page(<ShopSetup />)}</PhoneGate>, errorElement: <ScreenProblem /> },
   // A boutique owner's one-time welcome link (25 Nov): choose a password and PIN. Outside the till.
-  { path: '/welcome', element: <PhoneGate>{page(<Welcome />)}</PhoneGate>, errorElement: <ScreenProblem /> },
+  { path: '/welcome', element: page(<Welcome />), errorElement: <ScreenProblem /> },
   // A forgotten password's link from email (25 Nov): a new password only. Outside the till.
-  { path: '/reset', element: <PhoneGate>{page(<Welcome mode="reset" />)}</PhoneGate>, errorElement: <ScreenProblem /> },
+  { path: '/reset', element: page(<Welcome mode="reset" />), errorElement: <ScreenProblem /> },
   // The guide, outside the till: readable when the till is locked or not yet opened. The "?" in the
   // header opens /help?from=<this screen> and the page about that screen opens itself.
   {

@@ -2,7 +2,7 @@
  * check-phone-gate-ui -- the POS does not run on phones (7 Dec 2026, owner: "it shouldnt work, did u seen anywhere
  * billing from mobile"). A phone may open the first page and the sign-in (17 Dec, later); past that it sees only "open the POS on the counter
  * computer or tablet". The server refuses its PIN. Only a customer's receipt link still opens there
- * (17 Dec: the guide, setup, welcome and reset too are closed). Tablets and narrow computer windows are never taken for phones. Bills made offline on a phone are not
+ * (17 Dec: the guide and setup too are closed; 21 Dec, owner: the links to choose a password open, and stop there). Tablets and narrow computer windows are never taken for phones. Bills made offline on a phone are not
  * stranded: the till stays open, with a notice, until they are sent.
  *
  *   node scripts/check-phone-gate-ui.mjs      (local backend 4007, site 5175)
@@ -55,9 +55,14 @@ try {
   await p.goto(`${WEB}/r/${token}`, { waitUntil: 'networkidle' });
   ok('...showing the bill, not the notice', (await p.locator('body').innerText()).includes(sale.invoiceNo) && (await p.getByRole('heading', { name: BLOCK }).count()) === 0);
   // Not a single other screen (17 Dec, owner).
-  for (const path of ['/help', '/help/start/cashier', '/setup', '/welcome?token=not-a-real-one', '/reset?token=not-a-real-one']) {
+  for (const path of ['/help', '/help/start/cashier', '/setup']) {
     await p.goto(`${WEB}${path}`, { waitUntil: 'networkidle' });
     ok(`${path.split('?')[0]} does not open on a phone`, await p.getByRole('heading', { name: BLOCK }).isVisible());
+  }
+  for (const path of ['/welcome', '/reset']) {
+    await p.goto(`${WEB}${path}#not-a-real-one`, { waitUntil: 'networkidle' });
+    ok(`${path}: the link's own page opens, and a bad link is refused there`, await p.getByRole('heading', { name: /This link cannot be used/ }).isVisible() && (await p.getByRole('heading', { name: BLOCK }).count()) === 0);
+    ok(`${path}: fits the phone`, !(await wide(p)));
   }
   await ctx.close();
 

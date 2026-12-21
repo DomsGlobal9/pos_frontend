@@ -11,7 +11,8 @@ import { staffToken, personOut } from '../lib/session.js'
  * one nearly twice as long as it is wide, which catches a phone in "desktop site" mode.
  * The SCREEN is measured, not the window, so a computer with a narrow window, or a tablet in split screen, is never
  * taken for a phone. Open on a phone: a customer's receipt link, and the first page with its sign-in and PIN screens
- * (17 Dec, owner) -- nothing past them. The guide, setup and the welcome and reset-password links are inside the gate.
+ * (17 Dec, owner) -- nothing past them -- and the links to choose a password (21 Dec, owner), which stop once it is
+ * chosen. The guide and setup are inside the gate.
  *
  * Bills made offline on a phone before this rule are never stranded: while any are still on the phone, the till
  * stays open with a notice so they are sent (or settled on the Sync screen); then the phone is turned away.

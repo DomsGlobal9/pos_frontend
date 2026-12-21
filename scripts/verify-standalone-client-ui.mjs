@@ -89,7 +89,7 @@ try {
   ok('the shop is made', await p.getByRole('heading', { name: 'Anjali Cottons is ready' }).waitFor({ timeout: 60_000 }).then(() => true, () => false));
   ok('the owner\'s card says computer or tablet, never a phone to bill on', !/tablet or phone/.test(await text()));
   const mail = fs.readFileSync(process.env.DEV_MAIL_FILE, 'utf8').trim().split('\n').map(l => JSON.parse(l)).find(m => m.to === OWNER);
-  ok('the owner is emailed a link, told to open it on a computer or tablet', /\/welcome#/.test(mail?.text ?? '') && /computer or tablet, not a phone/.test(mail.text) && !/tablet or phone/.test(mail.text), mail?.text);
+  ok('the owner is emailed a link, and told the till opens on the shop\'s computer or tablet', /\/welcome#/.test(mail?.text ?? '') && /shop's computer or tablet/.test(mail.text) && !/tablet or phone/.test(mail.text), mail?.text);
   // Too many tries from one computer, or no internet: the link is not to blame, and must not be called dead.
   await p.route('**/auth/welcome/info', r => r.fulfill({ status: 429, json: { success: false, message: 'Too many tries from this device. Wait a few minutes and try again.' } }));
   await p.goto(/https?:\/\/\S+\/welcome#\S+/.exec(mail.text)[0].replace(/^https?:\/\/[^/]+/, WEB));
@@ -288,7 +288,7 @@ try {
     return p.locator('header').first().getByText('Anjali Cottons').waitFor({ timeout: 15_000 }).then(() => true, () => false); }));
 
   console.log('\na second client, whose owner has a phone number and no email');
-  const q = await (await browser.newContext({ viewport: { width: 1366, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
+  let q = await (await browser.newContext({ viewport: { width: 1366, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] })).newPage();
   await q.goto(`${WEB}/setup`, { waitUntil: 'load' }); const qn = () => q.getByRole('button', { name: /^(Next|Skip — no staff)/ }).click();
   await q.getByLabel('Shop id').fill(`${SHOP}-b`); await q.getByLabel('Name on the bill').fill('Bhavani Sarees'); await qn();
   const ph = `8${String(Date.now()).slice(-9)}`; await q.getByLabel('Owner name').fill('Bhavani'); await q.getByLabel('Owner email or phone').fill(ph); await qn(); await qn();
@@ -296,8 +296,18 @@ try {
   ok('no email: the link is there to copy or send on WhatsApp', await q.getByRole('link', { name: 'Send on WhatsApp' }).isVisible() && await q.getByRole('button', { name: 'Copy link' }).isVisible());
   if (SHOTS) await q.screenshot({ path: `${SHOTS}/sa-12-phone-owner.png`, fullPage: true });
   await q.getByRole('button', { name: 'Copy link' }).click(); const l2 = await q.evaluate(() => navigator.clipboard.readText());
-  await q.goto(l2.replace(/^https?:\/\/[^/]+/, WEB)); await q.locator('#new-password').fill(PW); await q.locator('#again-password').fill(PW); await q.locator('#new-pin').fill('5937'); await q.locator('form button[type=submit]').click();
-  ok('the phone owner is in', await q.locator('header').first().getByText('Bhavani Sarees').waitFor({ timeout: 20_000 }).then(() => true, () => false));
+  // The link came on WhatsApp, so it is opened on the owner's phone (21 Dec, owner: it should open there).
+  const mob = await (await browser.newContext({ viewport: { width: 390, height: 844 }, screen: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Mobile Safari/537.36' })).newPage();
+  await mob.goto(l2.replace(/^https?:\/\/[^/]+/, WEB)); await mob.locator('#new-password').waitFor({ timeout: 15_000 });
+  if (SHOTS) await mob.screenshot({ path: `${SHOTS}/sa-13-phone-link.png` });
+  await mob.locator('#new-password').fill(PW); await mob.locator('#again-password').fill(PW); await mob.locator('#new-pin').fill('5937'); await mob.locator('form button[type=submit]').click();
+  await mob.getByText('all set').first().waitFor({ timeout: 15_000 }); const mt = await mob.locator('body').innerText();
+  ok('on their phone the link opens, sets the password and PIN, and says to open the till at the shop', /computer or tablet/.test(mt) && mt.includes(ph) && noRawErrors(mt), mt);
+  if (SHOTS) await mob.screenshot({ path: `${SHOTS}/sa-14-phone-done.png` });
+  ok('the phone is not signed in, and nothing is wider than it', await mob.evaluate(() => !localStorage.getItem('pos.session.v1') && document.documentElement.scrollWidth <= window.innerWidth) && db('return p.tillSession.count({ where: { clientId: args[0] } })', `${SHOP}-b`) === 0);
+  await mob.goto(`${WEB}/sell`, { waitUntil: 'load' }); await mob.waitForTimeout(800); ok('and still no till on it', (await mob.getByLabel('Find an item').count()) === 0); await mob.close();
+  await q.goto(`${WEB}/`, { waitUntil: 'load' }); await q.getByLabel('Email or phone').fill(ph); await q.getByLabel('Password', { exact: true }).fill(PW); await q.getByRole('button', { name: 'Open the till' }).click();
+  ok('on the computer they open the till with that number and password', await q.locator('header').first().getByText('Bhavani Sarees').waitFor({ timeout: 20_000 }).then(() => true, () => false));
   await q.goto(`${WEB}/items`, { waitUntil: 'load' }); await q.getByText('No items yet').waitFor({ timeout: 10_000 });
   ok('and sees nothing of the other shop: no items, no bills', !/Cotton kurta/.test(await q.locator('body').innerText()) && db('return p.sale.count({ where: { clientId: args[0] } })', `${SHOP}-b`) === 0);
   await q.close();

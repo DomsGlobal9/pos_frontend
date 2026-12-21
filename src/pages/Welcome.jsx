@@ -6,6 +6,7 @@ import AuthFrame, { AfProblem, afField, afLabel, afPrimary } from '../components
 import { tillOpened } from '../lib/session.js'
 import { deviceId } from '../lib/device.js'
 import { messageFor } from '../lib/api.js'
+import { isPhone } from '../components/PhoneGate.jsx'
 
 /**
  * A BOUTIQUE OWNER'S WELCOME (25 Nov). When the Boutique app's super admin switches POS on for a boutique,
@@ -33,6 +34,8 @@ export default function Welcome({ mode = 'welcome' }) {
   const [form, setForm] = useState({ password: '', again: '', pin: '' })
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
+  // Chosen on a phone (21 Dec): done here, and the till is opened at the counter. The phone is not signed in.
+  const [chosen, setChosen] = useState(null)
 
   useEffect(() => {
     // Off the address bar and out of the history straight away.
@@ -59,6 +62,7 @@ export default function Welcome({ mode = 'welcome' }) {
     setBusy(true); setProblem(null)
     try {
       const done = await post(base, { token, password: form.password, ...(reset ? {} : { pin: form.pin }) })
+      if (isPhone()) { setChosen(done); return }
       const opened = await post('/auth/open', { login: done.signInWith, password: form.password, shopId: done.shopId, deviceId: deviceId() })
       tillOpened(opened)
       navigate('/sell', { replace: true })
@@ -68,7 +72,9 @@ export default function Welcome({ mode = 'welcome' }) {
   }
 
   // The frame's words: what this link is for, or why it cannot be used.
-  const side = problem && !info && notNow
+  const side = chosen
+    ? { scene: 'shop', caption: 'Billing is done at the counter, on a computer or a tablet.', title: reset ? 'Your new password is set' : 'You\u2019re all set', subtitle: `Now open the till on the shop's computer or tablet.` }
+    : problem && !info && notNow
     ? { scene: 'shut', caption: 'Nothing is lost: the link waits for you.', title: 'Your link could not be checked just now', subtitle: 'The link still works. Try again in a few minutes, and keep this page open.' }
     : problem && !info
     ? { scene: 'shut', caption: 'Each link works once, and only the newest one works.', title: 'This link cannot be used', subtitle: reset
@@ -83,7 +89,14 @@ export default function Welcome({ mode = 'welcome' }) {
   return (
     <AuthFrame {...side}>
       {!info && !problem && <p style={s.muted} role="status"><Loader2 size={16} className="spin" aria-hidden="true" style={{ verticalAlign: '-3px', marginRight: 8 }} />Checking your link…</p>}
-      {info && (
+      {chosen && (
+        <div style={s.form}>
+          <div style={s.who}><span style={{ ...afLabel, marginBottom: 4 }}>1. On the shop's computer or tablet, open</span><strong style={s.login}>{window.location.host}</strong></div>
+          <div style={s.who}><span style={{ ...afLabel, marginBottom: 4 }}>2. Open the till with</span><strong style={s.login}>{chosen.signInWith}</strong><span style={s.hint}>and the password you just chose.</span></div>
+          <p style={s.muted}>You can close this page. The till does not open on a phone.</p>
+        </div>
+      )}
+      {info && !chosen && (
         <form onSubmit={submit} style={s.form} noValidate aria-label={reset ? 'New password form' : 'Set up your sign-in'}>
           <div style={s.who}><span style={{ ...afLabel, marginBottom: 4 }}>You sign in with</span><strong style={s.login}>{info.signInWith}</strong></div>
           <div>
@@ -110,7 +123,7 @@ export default function Welcome({ mode = 'welcome' }) {
           )}
           <AfProblem>{problem}</AfProblem>
           <button type="submit" className="af-go" style={afPrimary(busy)} disabled={busy}>
-            {busy && <Loader2 size={18} className="spin" aria-hidden="true" />}{busy ? 'Opening the till…' : 'Save and open the till'}{!busy && <ArrowRight size={18} aria-hidden="true" />}
+            {busy && <Loader2 size={18} className="spin" aria-hidden="true" />}{busy ? (isPhone() ? 'Saving…' : 'Opening the till…') : isPhone() ? 'Save' : 'Save and open the till'}{!busy && <ArrowRight size={18} aria-hidden="true" />}
           </button>
         </form>
       )}
