@@ -121,7 +121,14 @@ export async function loadVariants(group) {
 export async function findCustomerByPhone(phone) {
   const { data } = await api.get(`/customers/by-phone/${encodeURIComponent(phone)}`)
   // Not met at this till but known in Inventory (12 Nov): the name it has them by, to start from.
-  if (!data.data && data.inventoryName) return { inventoryName: data.inventoryName }
+  // And (21 Dec) whether they agreed to offers there, or asked for none: { agreed, stopped }.
+  if (!data.data && (data.inventoryName || data.inventoryOffers)) return { inventoryName: data.inventoryName ?? null, inventoryOffers: data.inventoryOffers ?? null }
+  return data.data
+}
+
+/** What Inventory says of a known customer's offers consent (21 Dec), asked apart so the lookup never waits for it. */
+export async function loadOffersConsent(phone) {
+  const { data } = await api.get(`/customers/by-phone/${encodeURIComponent(phone)}/offers`)
   return data.data
 }
 

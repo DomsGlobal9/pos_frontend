@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import toast from 'react-hot-toast'
-import { findCustomerByPhone, createCustomer, saveCustomerDetails, searchCustomers, rupees, messageFor } from '../lib/api.js'
+import { findCustomerByPhone, loadOffersConsent, createCustomer, saveCustomerDetails, searchCustomers, rupees, messageFor } from '../lib/api.js'
 import { readyToSuggest, nothingMatches, useSuggestKeys, SUGGEST_MAX, SUGGEST_DELAY_MS } from '../lib/suggest.js'
 import useEscape from '../lib/useEscape.js'
 
@@ -25,6 +25,10 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
   // A tax invoice of Rs 50,000 or more names the customer and gives their address (GST rule 46).
   const [address, setAddress] = useState('')
   const [consent, setConsent] = useState(false)
+  // What Inventory says of their offers consent (21 Dec): { agreed, stopped }, or null when it does not know.
+  const [inventoryOffers, setInventoryOffers] = useState(null)
+  // The cashier's own tick. Never sent for somebody who already said yes there, or who asked for no messages.
+  const saidYes = consent && !inventoryOffers?.agreed && !inventoryOffers?.stopped
   const [found, setFound] = useState(null)
   const [inventoryName, setInventoryName] = useState(null)
   const [searched, setSearched] = useState(false)
@@ -110,11 +114,19 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
     setSuggestedFor(null)
     const mine = ++asked.current
     setBusy(true)
+    // A tick belongs to the person it was made for, never to the next number typed.
+    setConsent(false)
+    setInventoryOffers(null)
     try {
       const answer = await findCustomerByPhone(phone)
       if (mine !== asked.current) return
       // Known only in Inventory: still new here, with Inventory's name filled in for the cashier.
-      const customer = answer?.inventoryName ? null : answer
+      const customer = answer?.id ? answer : null
+      if (!customer) setInventoryOffers(answer?.inventoryOffers ?? null)
+      else if (!customer.marketingConsent) {
+        // Not waited for: the customer can be used at once, and the box changes if the answer comes.
+        loadOffersConsent(phone).then(o => { if (mine === asked.current) setInventoryOffers(o ?? null) }).catch(() => {})
+      }
       setInventoryName(answer?.inventoryName ?? null)
       if (answer?.inventoryName) setName(answer.inventoryName)
       setFound(customer)
@@ -133,7 +145,7 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
   // A known customer who says yes to offers today (12 Nov, owner: consent is ticked here, at the
   // counter). Find-or-create only ever turns consent on, and tells CRM.
   async function withConsent(customer) {
-    if (!consent || customer.marketingConsent) return customer
+    if (!saidYes || customer.marketingConsent) return customer
     const { customer: agreed } = await createCustomer({ phone, marketingConsent: true })
     return { ...customer, ...agreed }
   }
@@ -172,7 +184,7 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
         phone,
         ...(name.trim() ? { name: name.trim() } : {}),
         ...(address.trim() ? { address: address.trim() } : {}),
-        ...(consent ? { marketingConsent: true } : {})
+        ...(saidYes ? { marketingConsent: true } : {})
       })
       onPick(customer)
     } catch (error) {
@@ -186,7 +198,18 @@ export default function CustomerSheet({ onPick, onSkip, onClose, needAddress = f
    * Only ever turned ON here. A screen without the tick is not the customer saying no —
    * it is usually nobody having asked — so nothing in the sell flow withdraws consent.
    */
-  const consentTick = (
+  // Said yes in Inventory: shown ticked and left alone -- ticking is for the cashier asking at this bill. Replied STOP: no box at all.
+  const consentTick = inventoryOffers?.stopped ? (
+    <div style={s.muted}>The customer asked for no messages, so don't ask about offers.</div>
+  ) : inventoryOffers?.agreed ? (
+    <label style={s.check}>
+      <input type="checkbox" checked disabled readOnly style={s.checkbox} aria-label="Happy to receive offers, already agreed" />
+      <span>
+        Happy to receive offers
+        <div style={s.muted}>Already agreed.</div>
+      </span>
+    </label>
+  ) : (
     <label style={s.check}>
       <input
         type="checkbox"
