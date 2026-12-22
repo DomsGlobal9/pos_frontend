@@ -87,6 +87,13 @@ if (typeof window !== 'undefined') {
 }
 
 const subscribe = (fn) => { listeners.add(fn); return () => listeners.delete(fn) }
+
+/*
+ * A KEPT SALE HAS REACHED THE SERVER (22 Dec). A bill goes on WhatsApp by itself from the screen right after the sale;
+ * a sale kept on the device while the line was down never had that screen, so it never went. AppShell listens here.
+ */
+const arrivals = new Set()
+export const onSaleArrived = (fn) => { arrivals.add(fn); return () => arrivals.delete(fn) }
 let snapshot = { items, sent }
 const getSnapshot = () => {
   if (snapshot.items !== items || snapshot.sent !== sent) snapshot = { items, sent }
@@ -202,6 +209,7 @@ export function flush({ includeAttention = false } = {}) {
         }, ...sent].slice(0, 20)
         write(SENT_KEY, sent)
         listeners.forEach(fn => fn())
+        arrivals.forEach(fn => { try { fn({ saleId: result.sale.id, invoiceNo: result.sale.invoiceNo, hasCustomer: !!entry.body?.customerId }) } catch { /* a listener never stops the queue */ } })
         wentThrough++
       } catch (error) {
         const current = items.find(i => i.onceKey === entry.onceKey)

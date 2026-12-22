@@ -12,7 +12,7 @@ import { DocPage, DocHeader, TotalCard, Card, ItemsTable, MoneyRows, MoneyLine }
 import { api, rupees, inr, markPrinted, messageFor, sendReceiptWhatsApp } from '../lib/api.js'
 import { newOnceKey } from '../lib/basket.js'
 import { qtyText, perUnitPaise, unitOfLine } from '../lib/units.js'
-import { waLink } from '../lib/whatsapp.js'
+import { waLink, whatsappDropped, droppedSentence } from '../lib/whatsapp.js'
 import { checkIn, paperWidthMm, autoPrint } from '../lib/device.js'
 import Kbd from './Kbd.jsx'
 
@@ -208,6 +208,14 @@ export default function Receipt({ sale, onDone, publicView = false, pdfHref, cru
    */
   const autoSent = useRef(null)
   const wantAuto = !publicView && !!onDone && whatsappReady && outlet?.shop?.shop?.autoSendBill !== false && !!sale.customer?.phone
+  // 22 Dec: the number dropped, so it could not go by itself -- said once per bill, as a pop-up (owner: warnings are pop-ups).
+  const dropped = !publicView && !!onDone && !whatsappReady && !!sale.customer?.phone ? whatsappDropped(outlet?.shop) : null
+  const toldDropped = useRef(null)
+  useEffect(() => {
+    if (!dropped || toldDropped.current === sale.id) return
+    toldDropped.current = sale.id
+    toast.error(droppedSentence(dropped), { duration: 9000 })
+  }, [dropped, sale.id])
   useEffect(() => {
     if (!wantAuto || autoSent.current === sale.id) return
     autoSent.current = sale.id

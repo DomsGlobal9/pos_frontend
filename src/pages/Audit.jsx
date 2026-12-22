@@ -62,6 +62,7 @@ const LABEL = {
   'shop.auto_send_set': 'Sending bills by itself changed',
   'items.imported': 'Items imported from a file',
   'receipt.sent': 'Bill sent to the customer',
+  'receipt.failed': 'Bill did not reach the customer',
   'credit.paid_out': 'Store credit paid out in money',
   'order.handed_over_with_due': 'Kept order handed over with money still owed',
   'order.written_off': 'Balance written off as never paid',
@@ -96,14 +97,15 @@ const LABEL = {
  * and "your order is ready". The row already keeps both facts; this reads them. No `document` means a bill.
  */
 const SENDS = {
-  CREDIT_NOTE: ['Credit note sent to the customer', 'Credit note not sent'],
-  GIFT_VOUCHER: ['Gift voucher sent to the buyer', 'Gift voucher not sent'],
-  ORDER_READY: ['Customer told the order is ready', 'Order message not sent']
+  CREDIT_NOTE: ['Credit note sent to the customer', 'Credit note not sent', 'Credit note did not reach the customer'],
+  GIFT_VOUCHER: ['Gift voucher sent to the buyer', 'Gift voucher not sent', 'Gift voucher did not reach the buyer'],
+  ORDER_READY: ['Customer told the order is ready', 'Order message not sent', 'Order message did not reach the customer']
 }
+// 22 Dec: receipt.failed is WhatsApp saying, later, that one it had taken never arrived.
 const labelOf = (row) => {
-  if (row.action !== 'receipt.sent') return LABEL[row.action] ?? row.action
-  const [sent, notSent] = SENDS[row.detail?.document] ?? [LABEL['receipt.sent'], 'Bill not sent']
-  return row.detail?.status === 'FAILED' ? notSent : sent
+  if (row.action !== 'receipt.sent' && row.action !== 'receipt.failed') return LABEL[row.action] ?? row.action
+  const [sent, notSent, lost] = SENDS[row.detail?.document] ?? [LABEL['receipt.sent'], 'Bill not sent', LABEL['receipt.failed']]
+  return row.action === 'receipt.failed' ? lost : row.detail?.status === 'FAILED' ? notSent : sent
 }
 
 export default function Audit() {

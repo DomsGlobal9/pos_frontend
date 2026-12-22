@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router-dom'
 import { keepPreviousData } from '@tanstack/react-query'
 import { useInfiniteQuery } from '../lib/query.js'
 import { loadBills, rupees, messageFor } from '../lib/api.js'
@@ -25,6 +25,9 @@ export default function Bills() {
   const [q, setQ] = useState('')
   const [method, setMethod] = useState('')
   const [when, setWhen] = useState('')
+  // 22 Dec: the bills whose WhatsApp did not go. Only where this till sends from the shop's own number.
+  const [notSent, setNotSent] = useState(false)
+  const sends = (useOutletContext() ?? {})?.shop?.whatsapp?.configured === true
   /*
    * AS YOU TYPE, by the rule every module shares (lib/suggest.js, 7 Dec): the list follows the box 250 ms after
    * the last key, from 2 letters or 4 digits of a number -- part of an invoice number, of a phone number
@@ -35,7 +38,7 @@ export default function Bills() {
     const t = setTimeout(() => setSearching(readyToSuggest(q) ? q.trim() : ''), SUGGEST_DELAY_MS)
     return () => clearTimeout(t)
   }, [q])
-  const params = { q: searching, method, ...dateRange(when) }
+  const params = { q: searching, method, ...dateRange(when), ...(notSent && sends ? { whatsapp: 'NOT_SENT' } : {}) }
   // Arrow down from the box walks the bills; Escape comes back to it.
   const box = useRef(null)
   const list = useRef(null)
@@ -96,6 +99,12 @@ export default function Bills() {
           <option value="CARD">Card</option>
         </Select>
       </div>
+      {sends && (
+        <label style={s.notSent}>
+          <input type="checkbox" checked={notSent} onChange={e => setNotSent(e.target.checked)} />
+          Only bills not sent on WhatsApp
+        </label>
+      )}
 
       {isError && <p style={s.bad}>{messageFor(error)}</p>}
       {isLoading && <p style={s.muted}>Looking…</p>}
@@ -104,6 +113,8 @@ export default function Bills() {
         <p style={s.muted}>
           {searching
             ? `${nothingMatches(searching)}. Try fewer letters, or clear the filters.`
+            : notSent && sends
+            ? 'Every bill with a customer\'s number went on WhatsApp. Nothing to send again.'
             : method || when
             ? 'No bills match that. Try a shorter search, or clear the filters.'
             : 'No bills yet. They appear here as soon as you sell something.'}
@@ -166,6 +177,7 @@ function stamp(at) {
 }
 
 const s = {
+  notSent: { display: 'flex', alignItems: 'center', gap: 8, justifySelf: 'start', fontSize: 14, cursor: 'pointer' },
   page: { padding: '20px 20px 28px', display: 'grid', gap: 14, maxWidth: 760, alignContent: 'start' },
   title: { margin: 0, fontSize: 22 },
   list: { listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 2 },

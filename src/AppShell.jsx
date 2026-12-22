@@ -3,7 +3,8 @@ import { HelpCircle, LogOut } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from './lib/query.js'
 import toast from 'react-hot-toast'
-import { health, loadShop, whoAmI, loadInventoryLink } from './lib/api.js'
+import { health, loadShop, whoAmI, loadInventoryLink, sendReceiptWhatsApp, messageFor } from './lib/api.js'
+import { whatsappDropped, sendsByItself } from './lib/whatsapp.js'
 import { useDevice, isTouchFirst } from './lib/useMedia.js'
 import NavBar from './components/NavBar.jsx'
 import PhoneGate from './components/PhoneGate.jsx'
@@ -14,7 +15,7 @@ import ScreenBoundary from './components/ScreenBoundary.jsx'
 import WaitingForInternet from './components/WaitingForInternet.jsx'
 import { checkIn } from './lib/device.js'
 import { applyUpdate, updateReady, tillIsIdle } from './lib/update.js'
-import { useOutbox, flush, outboxItems } from './lib/outbox.js'
+import { useOutbox, flush, outboxItems, onSaleArrived } from './lib/outbox.js'
 import { onSession, tillToken, staffToken, personOut } from './lib/session.js'
 import { startLive } from './lib/live.js'
 import { OpenTill, WhoAtTill } from './components/TillGate.jsx'
@@ -82,6 +83,28 @@ export default function AppShell() {
   })
   const [online, setOnline] = useState(() => navigator.onLine)
   const { data: shop } = useQuery({ queryKey: ['shop'], queryFn: loadShop, staleTime: Infinity, enabled: gate === 'ok' })
+  /*
+   * A BILL KEPT ON THIS DEVICE GOES ON WHATSAPP WHEN IT REACHES THE SERVER (22 Dec), as it would have right after the
+   * sale. The same once-key as that screen's, so a bill is never sent twice; one at a time, since the service paces
+   * them anyway. The shop's settings are asked for if this screen has not got them yet. A dropped number is said once.
+   */
+  const sending = useRef(Promise.resolve())
+  useEffect(() => onSaleArrived(({ saleId, invoiceNo, hasCustomer }) => {
+    if (!hasCustomer) return
+    sending.current = sending.current.then(async () => {
+      const now = await queryClient.fetchQuery({ queryKey: ['shop'], queryFn: loadShop, staleTime: 60_000 }).catch(() => null)
+      const dropped = whatsappDropped(now)
+      if (dropped) { toast.error(`WhatsApp is ${dropped}, so ${invoiceNo} was not sent. Ask the owner to link WhatsApp again in Settings, then send it from the bill.`, { id: 'wa-dropped', duration: 9000 }); return }
+      if (!sendsByItself(now)) return
+      try {
+        const { send } = await sendReceiptWhatsApp(saleId, `auto-bill-${saleId}`)
+        toast.success(`${invoiceNo} sent to ${send.to} on WhatsApp.`)
+      } catch (error) {
+        if (error?.response?.data?.details?.code !== 'NO_CUSTOMER') toast.error(`${invoiceNo} was not sent on WhatsApp: ${messageFor(error)}`)
+      }
+      queryClient.invalidateQueries({ queryKey: ['sends', saleId] })
+    })
+  }), [queryClient])
   // Sending to Inventory can stop mid-day while everything on the till is saved (live 8 Oct): looked at every minute.
   const { data: link } = useQuery({ queryKey: ['inventory-link'], queryFn: loadInventoryLink, refetchInterval: 60_000, enabled: gate === 'ok' && shop?.inventoryConnected === true })
 

@@ -271,7 +271,8 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
       queryClient.invalidateQueries({ queryKey: ['return-info', id] })
       queryClient.invalidateQueries({ queryKey: ['home'] })
       queryClient.invalidateQueries({ queryKey: ['bills'] })
-      navigate(`/returns/${result.creditNote.id}`, { replace: true })
+      // Just made (22 Dec): the credit note, and an exchange's new bill, go on WhatsApp by themselves there.
+      navigate(`/returns/${result.creditNote.id}`, { replace: true, state: { justMade: true, newSaleId: result.sale?.id ?? null, newInvoiceNo: result.sale?.invoiceNo ?? null } })
     } catch (err) {
       const details = err?.response?.data?.details
       if (details?.code === 'APPROVAL_REQUIRED' && !body.approval) {

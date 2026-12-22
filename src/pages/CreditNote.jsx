@@ -2,14 +2,14 @@ import { kindOf } from '../lib/gst.js'
 import { usePageFit } from '../lib/printPage.js'
 import { BackLink, LinkChip } from '../components/NavLinks.jsx'
 import { qtyText, unitOfLine } from '../lib/units.js'
-import { waLink } from '../lib/whatsapp.js'
-import { useState } from 'react'
+import { waLink, whatsappDropped, droppedSentence, sendsByItself } from '../lib/whatsapp.js'
+import { useEffect, useRef, useState } from 'react'
 import { Printer, MessageCircle } from 'lucide-react'
-import { Link, useOutletContext, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useOutletContext, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
-import { loadCreditNote, rupees, inr, messageFor, sendCreditNote, loadCreditNoteSends } from '../lib/api.js'
+import { loadCreditNote, rupees, inr, messageFor, sendCreditNote, loadCreditNoteSends, sendReceiptWhatsApp } from '../lib/api.js'
 import { DocPage, DocHeader, TotalCard, Card, ItemsTable, MoneyRows, MoneyLine } from '../components/DocView.jsx'
 import { SEND, sendsRefetch } from './BillDetail.jsx'
 import { paperWidthMm } from '../lib/device.js'
@@ -47,14 +47,53 @@ function SendCreditNote({ returnId }) {
   return <button onClick={send} disabled={busy}><MessageCircle size={17} aria-hidden="true" />{busy ? 'Sending…' : 'WhatsApp'}</button>
 }
 
+/*
+ * SENT BY ITSELF, LIKE A BILL (22 Dec, owner: every message goes by itself). Only on the screen a return or an exchange
+ * has just opened, and once: the keys are the credit note's and the new bill's own, so a second look replays the first
+ * send, and the "just made" mark is taken off at once so a reload does not try again. An exchange's new bill had no
+ * after-sale screen at all, so it never went either; it goes from here. A dropped number is said as a pop-up.
+ */
+function useSentByItself(note, shop) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const done = useRef(null)
+  useEffect(() => {
+    if (!note || !location.state?.justMade || done.current === note.id) return
+    done.current = note.id
+    const { newSaleId, newInvoiceNo } = location.state
+    navigate(location.pathname, { replace: true, state: null })
+    if (!note.customer?.phone) return
+    const dropped = whatsappDropped(shop)
+    if (dropped) { toast.error(droppedSentence(dropped, newSaleId ? 'This credit note and the new bill' : 'This credit note'), { duration: 9000 }); return }
+    if (!sendsByItself(shop)) return
+    ;(async () => {
+      try {
+        const r = await sendCreditNote(note.id, `auto-cn-${note.id}`)
+        toast.success(`Credit note sent on WhatsApp to ${r.to}.`)
+      } catch (err) { toast.error(`The credit note was not sent on WhatsApp: ${messageFor(err)}`) }
+      queryClient.invalidateQueries({ queryKey: ['sends', note.id] })
+      if (!newSaleId) return
+      try {
+        const { send } = await sendReceiptWhatsApp(newSaleId, `auto-bill-${newSaleId}`)
+        toast.success(`${newInvoiceNo ?? 'The new bill'} sent on WhatsApp to ${send.to}.`)
+      } catch (err) {
+        if (err?.response?.data?.details?.code !== 'NO_CUSTOMER') toast.error(`${newInvoiceNo ?? 'The new bill'} was not sent on WhatsApp: ${messageFor(err)}`)
+      }
+    })()
+  }, [note, location, navigate, queryClient, shop])
+}
+
 export default function CreditNote() {
   usePageFit('.receipt')
-  const whatsappReady = (useOutletContext() ?? {})?.shop?.whatsappReady === true
+  const shopCtx = (useOutletContext() ?? {})?.shop
+  const whatsappReady = shopCtx?.whatsappReady === true
   const { id } = useParams()
   const { data: note, isLoading, isError, error } = useQuery({
     queryKey: ['credit-note', id],
     queryFn: () => loadCreditNote(id)
   })
+  useSentByItself(note, shopCtx)
   // What was sent from the shop's number, and how far it got -- as on a bill.
   const { data: sends } = useQuery({ queryKey: ['sends', id], queryFn: () => loadCreditNoteSends(id), enabled: whatsappReady, refetchInterval: sendsRefetch })
 

@@ -55,10 +55,18 @@ the taskbar's hidden icons too) and open the POS from the shortcut again.
 **More → Settings → WhatsApp** shows the shop's number the till sends from. Anyone at the till can link
 it there with **Link your WhatsApp**: on the shop's phone, open WhatsApp → Linked devices → Link a device
 and scan the QR (or choose **Link with a code instead**). It can also be linked in Inventory; either way it
-is one number, used by every ScaleEzy app. Bills go one per press, never by
-themselves: a number that sends on its own gets banned by WhatsApp. A newly linked number sends about 40
+is one number, used by every ScaleEzy app. Each bill goes by itself after the sale,
+once, to that bill's own customer, and so does a return's credit note; turn it off in **More → Settings → WhatsApp**. A newly linked number sends about 40
 messages a day for its first two weeks, then 200. Anyone who replies STOP gets nothing more.
 :::
+
+## Bills that did not go on WhatsApp
+
+If the shop's number is logged out or disconnected, the till says so in a pop-up right after the sale, and the
+bill does not go. Link the number again in **More → Settings → WhatsApp**. Then open **Bills**, tick **Only bills
+not sent on WhatsApp**, open each bill and press **WhatsApp** once.
+
+A bill made while the internet was down goes by itself when it reaches the server.
 
 :::note Reprints say DUPLICATE
 Every copy after the first prints **DUPLICATE · COPY 2** (3, 4…) at the top, so two identical bills never
