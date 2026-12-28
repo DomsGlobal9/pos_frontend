@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react'
+import ShopBrand from './ShopBrand.jsx'
 import { NavLink } from 'react-router-dom'
 import { Home, ScanBarcode, ClipboardList, Users, LayoutGrid, LogOut } from 'lucide-react'
 import { isTouchFirst } from '../lib/useMedia.js'
@@ -32,14 +34,33 @@ const TABS = [
  * of the side bar on a computer, under who is signed in, apart from the pages. On a phone it is in the top bar's
  * right corner and at the top of More. Not a destination, so it never sits among the five.
  */
-export default function NavBar({ device, person, onSignOut }) {
+/** The wide side bar (1200 px and up, index.css): the shop's name has 172 px there, 66 px in the narrow rail. */
+function useWideRail() {
+  const ask = () => typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1200px)').matches
+  const [wide, setWide] = useState(ask)
+  useEffect(() => {
+    const list = window.matchMedia?.('(min-width: 1200px)')
+    const heard = () => setWide(!!list?.matches)
+    list?.addEventListener?.('change', heard)
+    return () => list?.removeEventListener?.('change', heard)
+  }, [])
+  return wide
+}
+
+export default function NavBar({ device, person, onSignOut, shopName, logoUrl }) {
   const bottom = isTouchFirst(device)
+  const wideRail = useWideRail()
   return (
     <nav className={bottom ? 'nav-bottom' : 'nav-rail'} aria-label="Main">
       {!bottom && (
         <div className="nav-brand" aria-hidden="true">
-          <img src="/scaleezy-mark.svg" alt="" width="30" height="30" />
-          <span className="nav-brand-text"><b>ScaleEzy</b><span>POS</span></span>
+          {/* 28 Dec (owner): ours and the shop's own logo, taking turns every 3 seconds. */}
+          <ShopBrand className="in-rail" logoUrl={logoUrl} name={shopName} room={wideRail ? 170 : 64}>
+            <span className="nav-brand-ours">
+              <img src="/scaleezy-mark.svg" alt="" width="30" height="30" />
+              <span className="nav-brand-text"><b>ScaleEzy</b><span>POS</span></span>
+            </span>
+          </ShopBrand>
         </div>
       )}
       <div className="nav-items">

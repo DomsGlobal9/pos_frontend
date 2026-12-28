@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { health, loadShop, whoAmI, loadInventoryLink, sendReceiptWhatsApp, messageFor } from './lib/api.js'
 import { whatsappDropped, sendsByItself } from './lib/whatsapp.js'
 import { useDevice, isTouchFirst } from './lib/useMedia.js'
+import ShopBrand from './components/ShopBrand.jsx'
 import NavBar from './components/NavBar.jsx'
 import PhoneGate from './components/PhoneGate.jsx'
 import { useTillKeys } from './lib/useTillKeys.js'
@@ -187,13 +188,17 @@ export default function AppShell() {
   return (
     <PhoneGate>
     <div style={{ ...s.page, flexDirection: bottomNav ? 'column' : 'row' }} className="app-page">
-      {!bottomNav && <NavBar device={device} person={shop?.cashier?.name ?? null} onSignOut={tillToken() ? () => personOut() : null} />}
+      {!bottomNav && <NavBar device={device} person={shop?.cashier?.name ?? null} onSignOut={tillToken() ? () => personOut() : null} shopName={shop?.shop?.shopName} logoUrl={shop?.shop?.logoUrl} />}
 
       <div style={s.main} className="app-main">
         <header style={bottomNav ? { ...s.header, ...s.headerPhone } : s.header} className="app-header no-print">
           <div style={bottomNav ? { ...s.brand, gap: 8 } : s.brand}>
             {/* On a phone the rail is gone, so the mark lives here instead. */}
-            {bottomNav && <img src="/scaleezy-mark.svg" alt="" width="26" height="26" />}
+            {bottomNav && (
+              <ShopBrand className="in-topbar" compact logoUrl={shop?.shop?.logoUrl} name={shop?.shop?.shopName}>
+                <img src="/scaleezy-mark.svg" alt="" width="26" height="26" />
+              </ShopBrand>
+            )}
             <div style={{ minWidth: 0 }}>
               <strong style={s.shop}>{shop?.shop?.shopName ?? 'ScaleEzy POS'}</strong>
               {shop?.cashier?.name && (
