@@ -195,7 +195,7 @@ export default function AppShell() {
           <div style={bottomNav ? { ...s.brand, gap: 8 } : s.brand}>
             {/* On a phone the rail is gone, so the mark lives here instead. */}
             {bottomNav && (
-              <ShopBrand className="in-topbar" compact logoUrl={shop?.shop?.logoUrl} name={shop?.shop?.shopName}>
+              <ShopBrand className="in-topbar" compact logoUrl={shop?.shop?.logoUrl} shopName={shop?.shop?.shopName}>
                 <img src="/scaleezy-mark.svg" alt="" width="26" height="26" />
               </ShopBrand>
             )}
