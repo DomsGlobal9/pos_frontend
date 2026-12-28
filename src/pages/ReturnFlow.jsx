@@ -211,14 +211,15 @@ export default function ReturnFlow({ mode = 'RETURN' }) {
   /*
    * A SCAN OF THE PIECE COMING BACK. A cashier at a counter scans the tag the customer hands over;
    * making them read the bill and tap the right line is the gap a scanner exists to close. Matched
-   * against THIS bill's lines by barcode or code, so scanning something not on the bill says so,
+   * against THIS bill's lines by barcode, code or SKU, so scanning something not on the bill says so,
    * rather than finding it in the shop and taking back a thing that was never sold here.
    */
   function scanBack(event) {
     event.preventDefault()
     const q = (scanBox.current?.value ?? '').trim().toLowerCase()
     if (!q) { toast.error('Scan or type the piece’s code first.'); scanBox.current?.focus(); return }   // 20 Dec: an empty box did nothing
-    const same = l => (l.barcode ?? '').toLowerCase() === q || (l.itemCode ?? '').toLowerCase() === q
+    // 28 Dec: or its SKU -- a piece brought back still wearing the sticker from the shop's old software.
+    const same = l => (l.barcode ?? '').toLowerCase() === q || (l.itemCode ?? '').toLowerCase() === q || (l.sku ?? '').toLowerCase() === q
     const line = info.lines.find(l => same(l) && l.remainingQty > 0)
     if (line?.unit?.returnable === false) {
       toast.error(`Cut cloth cannot be returned: ${line.description}.`)

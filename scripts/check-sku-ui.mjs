@@ -58,6 +58,49 @@ try {
   const field = page.getByLabel('SKU', { exact: true });
   const value = await field.inputValue({ timeout: 5000 }).catch(() => null);
   ok('the item form has the SKU field, filled in', value === OLD, `value=${value}; labels: ${(await page.locator('label').allInnerTexts()).join(' | ').slice(0, 300)}`);
+
+  // ---- worst cases at the counter, in a fresh till (its own storage) --------------------------------------------
+  const ctx2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const p2 = await ctx2.newPage();
+  await signIn(p2, 'cashier', '/sell');
+  const find2 = p2.getByLabel('Find an item');
+  await find2.waitFor();
+  await p2.waitForTimeout(2500);   // the scan list loads with the till
+  const pieces = async () => Number((await p2.locator('[data-till-total]').first().locator('xpath=..').innerText().catch(() => '')).match(/(\d+) items?/)?.[1] ?? 0);
+
+  // A hardware scanner types the whole code in a few milliseconds and presses Enter.
+  await find2.click();
+  await p2.keyboard.type(OLD, { delay: 4 });
+  await p2.keyboard.press('Enter');
+  await p2.locator('main').getByText(`Sticker kurta ${run}`).first().waitFor({ timeout: 5000 });
+  ok('a hardware scanner firing the old code at full speed: added', true);
+
+  // The internet drops: the scan list is in the till, so the old sticker still goes in.
+  await ctx2.setOffline(true);
+  await find2.fill(OLD); await find2.press('Enter');
+  await p2.waitForTimeout(1200);
+  const offlineText = await p2.locator('main').innerText();
+  await ctx2.setOffline(false);
+  ok('with the internet down, the old sticker still adds the piece (2 now)', /\b2\b/.test(offlineText) && offlineText.includes(`Sticker kurta ${run}`), offlineText.slice(0, 300));
+
+  // Sold, then brought back still wearing the old sticker: the return screen matches it to its bill line.
+  await p2.waitForTimeout(1500);
+  await p2.getByRole('button', { name: 'Take payment' }).click();
+  await p2.getByRole('button', { name: /Complete sale/ }).click();
+  await p2.getByText(/Bill saved/).first().waitFor({ timeout: 15000 });
+  const bill = (await call('owner', 'GET', '/bills?limit=1')).bills?.[0];
+  await p2.goto(p2.url().replace(/\/sell.*$/, `/bills/${bill.id}/return`));
+  const back = p2.getByLabel('Scan the piece coming back');
+  await back.waitFor({ timeout: 15000 });
+  await back.fill(OLD.toLowerCase()); await back.press('Enter');
+  await p2.waitForTimeout(800);
+  const qty = await p2.locator('li', { hasText: `Sticker kurta ${run}` }).first().innerText().catch(() => '');
+  const notOnBill = await p2.getByText('That is not on this bill.').count();
+  ok('a piece brought back with its old sticker: matched to the bill line', notOnBill === 0 && /(^|\n)\s*1\s*(\n|$)/.test(qty), `line="${qty.replace(/\n/g, ' / ')}" notOnBill=${notOnBill}`);
+  await back.fill(`NOT-SOLD-${run}`); await back.press('Enter');
+  await p2.waitForTimeout(600);
+  ok('...while a code not on this bill still says so', (await p2.getByText('That is not on this bill.').count()) > 0);
+  await ctx2.close();
 } catch (e) {
   ok('the check ran', false, String(e?.message ?? e).slice(0, 300));
 } finally {
