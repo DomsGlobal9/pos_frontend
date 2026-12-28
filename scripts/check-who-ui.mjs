@@ -24,6 +24,7 @@ try {
   await toWho();
 
   // ---- the names ---------------------------------------------------------------------------------------
+  await page.locator('.who-person').first().waitFor({ timeout: 10_000 });   // the list arrives a moment after the heading (28 Dec: a slow computer counted 0)
   ok('signing out leaves the till open at "Who\'s at the till?", with the shop named', /Lakshmi Silks\. Choose your name/.test(await page.locator('main').innerText()));
   const rows = await page.locator('.who-person').count();
   ok('one row per person with a PIN', rows >= 5, `${rows}`);
