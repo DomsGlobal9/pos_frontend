@@ -249,6 +249,9 @@ if (victimId) {
   for (let i = 0; i < 7; i++) tries.push((await raw('POST', '/auth/switch', { headers: { 'x-till-token': t }, body: { userId: victimId, pin: String(1000 + i) } })).status);
   const right = await raw('POST', '/auth/switch', { headers: { 'x-till-token': t }, body: { userId: victimId, pin: '5821' } });
   ok('after five wrong PINs, even the right PIN is refused (locked)', refused(right), `${tries.join(',')} then ${right.status} ${right.text.slice(0, 120)}`);
+  // 28 Dec: retired again. Every run left one behind with a PIN, and every manager approval in the test shop compares
+  // against every PIN holder: 15 of them had made approvals slow enough to time out.
+  db(`await p.user.update({ where: { id: '${victimId}' }, data: { status: 'SUSPENDED', approvalPinHash: null } }); return null;`);
 } else ok('(made a person to guess at)', false, JSON.stringify(victim).slice(0, 200));
 
 finish();
