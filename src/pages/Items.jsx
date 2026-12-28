@@ -27,7 +27,7 @@ import { askText } from '../components/Ask.jsx'
  * place that hides them.
  */
 
-const EMPTY = { code: '', name: '', price: '', gst: '5', hsn: '', barcode: '', qty: '', colour: '', size: '', group: '', active: true }
+const EMPTY = { code: '', name: '', price: '', gst: '5', hsn: '', barcode: '', sku: '', qty: '', colour: '', size: '', group: '', active: true }
 
 export default function Items() {
   const { shop } = useOutletContext() ?? {}
@@ -142,6 +142,10 @@ export default function Items() {
           <Field label="Barcode" hint="If the tag has one. It must be this shop’s own.">
             <input value={form.barcode} onChange={e => setForm({ ...form, barcode: e.target.value })} inputMode="numeric" />
           </Field>
+          {/* 28 Dec: the code on stickers from the shop's old software, so they still scan. */}
+          <Field label="Old sticker code (SKU)" hint="From your old software's stickers, if they still carry one. Scanning it finds this item.">
+            <input value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} autoComplete="off" />
+          </Field>
           <Field label="How many" hint="A count to start from. The till takes pieces off as they sell.">
             <input value={form.qty} onChange={e => setForm({ ...form, qty: e.target.value })} inputMode="numeric" />
           </Field>
@@ -165,7 +169,7 @@ export default function Items() {
       <input
         value={q}
         onChange={e => setQ(e.target.value)}
-        placeholder="Find by code, name or barcode"
+        placeholder="Find by code, name, barcode or SKU"
         aria-label="Find an item"
         style={s.find}
       />
@@ -189,6 +193,7 @@ export default function Items() {
                     {[i.code, i.colour, i.size, i.group ? `group ${i.group}` : null].filter(Boolean).join(' · ')}
                     {i.hsn ? ` · HSN ${i.hsn}` : ''}
                     {i.barcode ? ` · ${i.barcode}` : ''}
+                    {i.sku ? ` · SKU ${i.sku}` : ''}
                   </span>
                 </div>
                 <div style={s.right}>
@@ -203,7 +208,7 @@ export default function Items() {
                   onClick={() => setForm({
                     ...EMPTY, ...i,
                     price: String(i.pricePaise / 100), gst: String(i.taxRate),
-                    hsn: i.hsn ?? '', barcode: i.barcode ?? '', qty: i.qty ?? '',
+                    hsn: i.hsn ?? '', barcode: i.barcode ?? '', sku: i.sku ?? '', qty: i.qty ?? '',
                     colour: i.colour ?? '', size: i.size ?? '', group: i.group ?? '', active: i.active !== false
                   })}
                 >

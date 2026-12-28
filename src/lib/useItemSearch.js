@@ -40,7 +40,7 @@ export function useItemSearch({ onFound, onMiss, paused }) {
   const pending = useRef(null)
 
   /*
-   * THE SCAN LIST (25 Nov, owner: "within milliseconds, like DMart's scanner"). Every item's code and barcode,
+   * THE SCAN LIST (25 Nov, owner: "within milliseconds, like DMart's scanner"). Every item's code, barcode and SKU,
    * loaded once when the till opens and again the moment items change (the live 'items' message invalidates
    * ['items', ...]). A scan that matches exactly one item goes into the bill straight from here -- no round trip,
    * so a scanner can fire codes back to back and none waits for, or joins, another's lookup. Anything else (a
@@ -50,7 +50,15 @@ export function useItemSearch({ onFound, onMiss, paused }) {
   const scanMap = useMemo(() => {
     const m = new Map()
     const put = (k, it) => { if (!k) return; const key = String(k).trim().toLowerCase(); m.set(key, [...(m.get(key) ?? []), it]) }
-    for (const it of scanList?.items ?? []) { put(it.barcode, it); if ((it.code ?? '').toLowerCase() !== (it.barcode ?? '').toLowerCase()) put(it.code, it) }
+    for (const it of scanList?.items ?? []) {
+      put(it.barcode, it)
+      const own = new Set([String(it.barcode ?? '').trim().toLowerCase()])
+      if (!own.has(String(it.code ?? '').trim().toLowerCase())) put(it.code, it)
+      own.add(String(it.code ?? '').trim().toLowerCase())
+      // 28 Dec: the sticker from the shop's old software. A SKU that is also another item's code or barcode gives
+      // that key two items, so the scan asks the server and the cashier picks -- never a silent wrong piece.
+      if (it.sku && !own.has(String(it.sku).trim().toLowerCase())) put(it.sku, it)
+    }
     return m
   }, [scanList])
   const queryNow = useRef('')
