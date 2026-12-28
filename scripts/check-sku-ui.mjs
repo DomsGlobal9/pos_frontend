@@ -55,9 +55,9 @@ try {
   // The row's own Change (the first one on the page is the low-stock level's).
   await page.locator('li', { hasText: `Sticker kurta ${run}` }).getByRole('button', { name: 'Change' }).click();
   await page.waitForTimeout(800);
-  const field = page.locator('#f-old-sticker-code-sku-');
+  const field = page.getByLabel('SKU', { exact: true });
   const value = await field.inputValue({ timeout: 5000 }).catch(() => null);
-  ok('the item form has the old sticker code field, filled in', value === OLD, `value=${value}; labels: ${(await page.locator('label').allInnerTexts()).join(' | ').slice(0, 300)}`);
+  ok('the item form has the SKU field, filled in', value === OLD, `value=${value}; labels: ${(await page.locator('label').allInnerTexts()).join(' | ').slice(0, 300)}`);
 } catch (e) {
   ok('the check ran', false, String(e?.message ?? e).slice(0, 300));
 } finally {

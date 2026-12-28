@@ -142,8 +142,8 @@ export default function Items() {
           <Field label="Barcode" hint="If the tag has one. It must be this shop’s own.">
             <input value={form.barcode} onChange={e => setForm({ ...form, barcode: e.target.value })} inputMode="numeric" />
           </Field>
-          {/* 28 Dec: the code on stickers from the shop's old software, so they still scan. */}
-          <Field label="Old sticker code (SKU)" hint="From your old software's stickers, if they still carry one. Scanning it finds this item.">
+          {/* 28 Dec: a SKU scans like a barcode -- the way stickers from the shop's old software keep working. */}
+          <Field label="SKU" hint="Your own code for this item, if you have one -- such as the code on stickers from your old software. Scanning it finds this item.">
             <input value={form.sku} onChange={e => setForm({ ...form, sku: e.target.value })} autoComplete="off" />
           </Field>
           <Field label="How many" hint="A count to start from. The till takes pieces off as they sell.">
