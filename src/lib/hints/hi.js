@@ -25,6 +25,7 @@ export default {
   "As your accountant has it. 5 for 5%.": "जैसा आपके अकाउंटेंट के पास है। 5% के लिए 5।",
   "Printed on every bill line.": "हर बिल लाइन पर छपता है।",
   "If the tag has one. It must be this shop’s own.": "अगर टैग पर हो। यह इसी दुकान का होना चाहिए।",
+  "Your own code for this item, if you have one -- such as the code on stickers from your old software. Scanning it finds this item.": "इस आइटम का आपका अपना कोड, अगर हो -- जैसे आपके पुराने सॉफ़्टवेयर के स्टिकर पर छपा कोड। इसे स्कैन करने पर यही आइटम मिलता है।",
   "A count to start from. The till takes pieces off as they sell.": "शुरुआती गिनती। बिकने पर टिल पीस घटाता जाता है।",
   "The same word for every colour and size of one design, like KANCHI-201. The till then offers them together.": "एक डिज़ाइन के हर रंग और साइज़ के लिए एक ही शब्द, जैसे KANCHI-201। फिर टिल उन्हें साथ दिखाता है।",
   "Find a sale, open it, print it again": "बिक्री ढूँढें, खोलें, दोबारा छापें",

@@ -142,7 +142,7 @@ try {
   await pay().getByRole('button', { name: 'Take payment' }).click();
   ok('₹49,999 is taken', await eventually(() => db(`return p.payment.count({ where: { saleId: args[0] } })`, bridal.id) === 2, 10_000));
 } catch (e) {
-  await page.screenshot({ path: 'C:/Users/HP/AppData/Local/Temp/claude/D--villy-pos/b3ae137d-3fe4-4eaf-814a-1ecb7f93a856/scratchpad/flows-fail.png' }).catch(() => {});
+  await page.screenshot({ path: `${(await import('node:os')).tmpdir()}/flows-fail.png` }).catch(() => {});
   throw e;
 } finally {
   db(`return p.shopSettings.update({ where: { clientId: 'dev-shop' }, data: { enabledPaymentMethods: args[0], upiId: args[1] } })`, methodsBefore, upiBefore);

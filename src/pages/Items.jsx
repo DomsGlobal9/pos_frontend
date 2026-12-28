@@ -185,11 +185,11 @@ export default function Items() {
         ? <p style={s.muted}>{stock === 'out' ? 'Nothing is out of stock.' : stock === 'low' ? 'Nothing is running low.' : q ? 'Nothing matches that.' : 'No items yet. Add one, or import a list on Connections.'}</p>
         : (
           <ul style={s.list} className="card-list">
-            {data.items.map(i => (
+            {data.items.map((i, index) => (
               <li key={i.code} style={s.row}>
                 <div style={s.detail}>
-                  <b>{i.name}</b>
-                  <span style={s.muted}>
+                  <b id={`item-row-${index}`}>{i.name}</b>
+                  <span id={`item-row-${index}-more`} style={s.muted}>
                     {[i.code, i.colour, i.size, i.group ? `group ${i.group}` : null].filter(Boolean).join(' · ')}
                     {i.hsn ? ` · HSN ${i.hsn}` : ''}
                     {i.barcode ? ` · ${i.barcode}` : ''}
@@ -205,6 +205,9 @@ export default function Items() {
                 {!i.active && <span className="chip warn">not on sale</span>}
                 <button
                   style={s.small}
+                  // 28 Dec: every row's button said only "Change" -- a screen reader could not tell whose. Described by
+                  // the row's item, so it reads "Change, Cotton saree, Maroon".
+                  aria-describedby={`item-row-${index} item-row-${index}-more`}
                   onClick={() => setForm({
                     ...EMPTY, ...i,
                     price: String(i.pricePaise / 100), gst: String(i.taxRate),
@@ -214,7 +217,7 @@ export default function Items() {
                 >
                   Change
                 </button>
-                <button style={s.small} aria-expanded={open === i.code} onClick={() => setOpen(open === i.code ? null : i.code)}>
+                <button style={s.small} aria-expanded={open === i.code} aria-describedby={`item-row-${index} item-row-${index}-more`} onClick={() => setOpen(open === i.code ? null : i.code)}>
                   Stock
                 </button>
                 {open === i.code && <StockPanel item={i} />}

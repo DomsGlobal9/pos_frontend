@@ -79,7 +79,7 @@ try {
     ok(`on a ${name}: switching works`, (await title()) === TITLES.kn);
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: process.env.SHOT ?? 'help-langs-phone.png' }).catch(() => {});
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT }).catch(() => {});
 
   // Reduced motion: no glide, a short fade only.
   const calm = await browser.newContext({ viewport: { width: 1366, height: 900 }, reducedMotion: 'reduce' });

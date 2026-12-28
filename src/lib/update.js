@@ -36,6 +36,11 @@ const updateSW = registerSW({
   onRegisteredSW(_url, registration) {
     reg = registration ?? null
     if (reg) setInterval(lookNow, CHECK_EVERY_MS)
+  },
+  // 28 Dec: a browser with service workers off (some embedded browsers, private windows) logged only "An unknown
+  // error occurred when fetching the script". Say what it means: the till still works, but cannot open offline.
+  onRegisterError(error) {
+    console.warn('POS: this browser did not start the offline helper, so the till will not open without the internet here. Selling online is unaffected.', error?.message ?? error)
   }
 })
 

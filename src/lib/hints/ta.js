@@ -25,6 +25,7 @@ export default {
   "As your accountant has it. 5 for 5%.": "உங்கள் கணக்காளரிடம் உள்ளபடி. 5%-க்கு 5.",
   "Printed on every bill line.": "ஒவ்வொரு பில் வரியிலும் அச்சாகும்.",
   "If the tag has one. It must be this shop’s own.": "டேக்கில் இருந்தால். அது இந்தக் கடையினுடையதாக இருக்க வேண்டும்.",
+  "Your own code for this item, if you have one -- such as the code on stickers from your old software. Scanning it finds this item.": "இந்தப் பொருளுக்கான உங்கள் சொந்தக் குறியீடு, இருந்தால் -- உதாரணமாக உங்கள் பழைய மென்பொருளின் ஸ்டிக்கர்களில் உள்ள குறியீடு. அதை ஸ்கேன் செய்தால் இந்தப் பொருள் கிடைக்கும்.",
   "A count to start from. The till takes pieces off as they sell.": "தொடக்க எண்ணிக்கை. விற்க விற்க டில் கழிக்கும்.",
   "The same word for every colour and size of one design, like KANCHI-201. The till then offers them together.": "ஒரு வடிவமைப்பின் ஒவ்வொரு நிறத்துக்கும் அளவுக்கும் ஒரே சொல், KANCHI-201 போல. பிறகு டில் அவற்றைச் சேர்த்துக் காட்டும்.",
   "Find a sale, open it, print it again": "விற்பனையைத் தேடி, திறந்து, மீண்டும் அச்சிடுங்கள்",

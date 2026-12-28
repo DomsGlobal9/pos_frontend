@@ -699,7 +699,11 @@ export default function Till() {
                       <span style={s.muted}>
                         {item.priceFromPaise
                           ? variantWords(item)
-                          : [item.colour, item.size, item.code].filter(Boolean).join(' · ')}
+                          : [item.colour, item.size, item.code,
+                            // 28 Dec: the old sticker's SKU, when that is what matched -- so two pieces offered for one scan
+                            // can be told apart by the code on the sticker in the cashier's hand.
+                            item.sku && query.trim() && item.sku.toLowerCase().includes(query.trim().toLowerCase()) ? `SKU ${item.sku}` : null
+                          ].filter(Boolean).join(' · ')}
                       </span>
                       {item.details?.length > 0 && (
                         <span style={s.details} title={detailsTitle(item.details)} data-details>{detailsLine(item.details, query)}</span>

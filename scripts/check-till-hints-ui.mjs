@@ -54,7 +54,7 @@ try {
     await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(250);
     ok(`More on a ${name}: nothing spills sideways`, !(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)));
   }
-  await page.screenshot({ path: process.env.SHOT ?? 'more-lang.png' });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
   await page.setViewportSize({ width: 1366, height: 900 });
   await btn('kn').click();
   await page.goto(`${WEB}/sell`, { waitUntil: 'networkidle' });

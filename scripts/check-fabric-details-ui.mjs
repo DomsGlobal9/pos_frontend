@@ -56,7 +56,7 @@ try {
     if (name === 'phone') ok('on a phone: a long list is cut, not wrapped', box.cut);
   }
   await page.setViewportSize({ width: 1366, height: 900 });
-  await page.screenshot({ path: process.env.SHOT ?? 'fabric-details.png', clip: { x: 0, y: 0, width: 1366, height: 520 } }).catch(() => {});
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT, clip: { x: 0, y: 0, width: 1366, height: 520 } }).catch(() => {});
 
   await find().fill(`cotton ${run}`);
   await matches().getByText(`Cotton saree ${run}`).waitFor({ timeout: 10_000 });

@@ -45,6 +45,7 @@ try {
   await page.waitForTimeout(2000);
   const picker = await page.locator('body').innerText();
   ok('a code that is one item\u2019s code and another\u2019s SKU: both offered to pick from', picker.includes(`Twin kurta ${run}`) && picker.includes(`Sticker kurta ${run}`), picker.slice(0, 400));
+  ok('...and the twin\u2019s row shows the SKU that matched, to tell them apart', picker.includes(`SKU ${A}`), picker.slice(0, 400));
 
   await page.goto(page.url().replace(/\/sell.*$/, '/items'));
   await signIn(page, 'owner', '/items');

@@ -25,6 +25,7 @@ export default {
   "As your accountant has it. 5 for 5%.": "ನಿಮ್ಮ ಅಕೌಂಟೆಂಟ್ ಬಳಿ ಇರುವಂತೆ. 5% ಗೆ 5.",
   "Printed on every bill line.": "ಪ್ರತಿ ಬಿಲ್ ಸಾಲಿನಲ್ಲಿ ಮುದ್ರಿತವಾಗುತ್ತದೆ.",
   "If the tag has one. It must be this shop’s own.": "ಟ್ಯಾಗ್‌ನಲ್ಲಿದ್ದರೆ. ಅದು ಈ ಅಂಗಡಿಯದೇ ಆಗಿರಬೇಕು.",
+  "Your own code for this item, if you have one -- such as the code on stickers from your old software. Scanning it finds this item.": "ಈ ಐಟಂಗೆ ನಿಮ್ಮದೇ ಕೋಡ್, ಇದ್ದರೆ -- ಉದಾಹರಣೆಗೆ ನಿಮ್ಮ ಹಳೆಯ ಸಾಫ್ಟ್‌ವೇರ್‌ನ ಸ್ಟಿಕ್ಕರ್‌ಗಳಲ್ಲಿರುವ ಕೋಡ್. ಅದನ್ನು ಸ್ಕ್ಯಾನ್ ಮಾಡಿದರೆ ಈ ಐಟಂ ಸಿಗುತ್ತದೆ.",
   "A count to start from. The till takes pieces off as they sell.": "ಆರಂಭದ ಎಣಿಕೆ. ಮಾರಾಟವಾದಂತೆ ಟಿಲ್ ಕಳೆಯುತ್ತದೆ.",
   "The same word for every colour and size of one design, like KANCHI-201. The till then offers them together.": "ಒಂದು ವಿನ್ಯಾಸದ ಪ್ರತಿ ಬಣ್ಣ, ಗಾತ್ರಕ್ಕೆ ಒಂದೇ ಪದ, KANCHI-201 ನಂತೆ. ಆಗ ಟಿಲ್ ಅವನ್ನು ಒಟ್ಟಿಗೆ ತೋರಿಸುತ್ತದೆ.",
   "Find a sale, open it, print it again": "ಮಾರಾಟ ಹುಡುಕಿ, ತೆರೆಯಿರಿ, ಮತ್ತೆ ಮುದ್ರಿಸಿ",

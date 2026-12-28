@@ -25,6 +25,7 @@ export default {
   "As your accountant has it. 5 for 5%.": "మీ అకౌంటెంట్ దగ్గర ఉన్నట్టు. 5% కి 5.",
   "Printed on every bill line.": "ప్రతి బిల్లు లైన్‌పై ప్రింట్ అవుతుంది.",
   "If the tag has one. It must be this shop’s own.": "ట్యాగ్‌పై ఉంటే. అది ఈ షాప్‌దే అయి ఉండాలి.",
+  "Your own code for this item, if you have one -- such as the code on stickers from your old software. Scanning it finds this item.": "ఈ ఐటమ్‌కు మీ సొంత కోడ్, ఉంటే -- ఉదాహరణకు మీ పాత సాఫ్ట్‌వేర్ స్టిక్కర్లపై ఉన్న కోడ్. దాన్ని స్కాన్ చేస్తే ఈ ఐటమ్ వస్తుంది.",
   "A count to start from. The till takes pieces off as they sell.": "మొదలుపెట్టే లెక్క. అమ్ముడయ్యే కొద్దీ టిల్ తగ్గిస్తుంది.",
   "The same word for every colour and size of one design, like KANCHI-201. The till then offers them together.": "ఒక డిజైన్‌లోని ప్రతి రంగు, సైజుకు ఒకే పదం, KANCHI-201 లాగా. అప్పుడు టిల్ వాటిని కలిపి చూపిస్తుంది.",
   "Find a sale, open it, print it again": "అమ్మకం వెతకండి, తెరవండి, మళ్ళీ ప్రింట్ చేయండి",

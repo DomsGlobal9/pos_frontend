@@ -166,7 +166,7 @@ try {
     ok(`${p}: no raw errors`, noRawErrors(await text()));
   }
 } catch (e) {
-  await page.screenshot({ path: 'C:/Users/HP/AppData/Local/Temp/claude/D--villy-inventory/b0515222-d1e8-4e80-92e0-ce262eaa409d/scratchpad/sweep/records-fail.png' }).catch(() => {});
+  await page.screenshot({ path: `${(await import('node:os')).tmpdir()}/records-fail.png` }).catch(() => {});
   ok('the run finished', false, String(e?.message ?? e).split('\n').slice(0, 3).join(' | '));
 } finally {
   await browser.close();
