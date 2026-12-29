@@ -4,9 +4,10 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useQuery } from '../lib/query.js'
 import toast from 'react-hot-toast'
 import { Monitor, Smartphone, Camera, Printer, Circle } from 'lucide-react'
-import { loadDevices, updateDevice, messageFor } from '../lib/api.js'
+import { loadDevices, updateDevice, closeTillOn, messageFor } from '../lib/api.js'
 import { deviceId, checkIn } from '../lib/device.js'
 import { BackButton } from '../components/NavLinks.jsx'
+import { askYesNo } from '../components/Ask.jsx'
 
 /**
  * WF-DEVICES-01. POS-DEV-001..004.
@@ -34,6 +35,21 @@ export default function Devices() {
     } catch (err) {
       toast.error(messageFor(err))
     }
+  }
+
+  /** A lost tablet (29 Dec): that one stops, the other counters carry on. This device closes its own till from More. */
+  async function closeOn(d) {
+    const waiting = d.pendingCount > 0
+      ? ` It still has ${d.pendingCount} bill${d.pendingCount === 1 ? '' : 's'} made without internet. ${d.pendingCount === 1 ? 'It is' : 'They are'} sent only after the till is opened on it again.`
+      : ''
+    if (!await askYesNo(`Close the till on ${d.name}?`, { note: `It signs out within a minute, or as soon as it is online again. An owner or manager can open it there again with their password.${waiting}`, confirmLabel: 'Close this till', danger: true })) return
+    try {
+      const r = await closeTillOn(d.id)
+      toast.success(r.closed ? `The till on ${d.name} is closed.` : `The till was not open on ${d.name}.`)
+    } catch (err) {
+      toast.error(messageFor(err))
+    }
+    queryClient.invalidateQueries({ queryKey: ['devices'] })
   }
 
   if (isLoading) return <p className="screen">Loading…</p>
@@ -68,7 +84,12 @@ export default function Devices() {
                   <span className="chip"><Camera size={12} aria-hidden="true" /> {d.capabilities?.camera ? 'Camera' : 'No camera'}</span>
                 </div>
                 {/* Under the details, not beside them (17 Nov): beside, it squeezed the chips one to a line on a phone. */}
-                {data.mayManage && editing !== d.id && <button type="button" className="btn-quiet" style={{ justifySelf: 'start', marginTop: 4 }} onClick={() => setEditing(d.id)}>Change</button>}
+                {data.mayManage && editing !== d.id && (
+                  <div style={{ ...s.chips, marginTop: 4 }}>
+                    <button type="button" className="btn-quiet" onClick={() => setEditing(d.id)}>Change</button>
+                    {d.tillOpen && d.id !== me && <button type="button" className="btn-quiet" style={{ color: 'var(--bad)' }} aria-label={`Close the till on ${d.name}`} onClick={() => closeOn(d)}>Close this till</button>}
+                  </div>
+                )}
                 {editing === d.id && data.mayManage && (
                   <Edit device={d} counters={shop?.counters ?? []} onSave={body => save(d.id, body)} onCancel={() => setEditing(null)} />
                 )}

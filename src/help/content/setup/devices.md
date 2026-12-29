@@ -5,7 +5,7 @@ for: Managers and the owner
 minutes: 1
 app: /devices
 appLabel: Devices
-keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name
+keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name lost stolen close
 ---
 
 **More → Settings → Devices**. Each device that has opened the till is listed, with when it was last seen
@@ -20,4 +20,10 @@ width** — 80 mm, 58 mm or A4 — so bills print to fit.
 :::tip A device holding unsent sales
 It was offline. Open the till on it once it is online; the sales send themselves. See
 [When the internet drops](/help/behind/when-the-internet-drops).
+:::
+
+:::tip A device is lost
+Press **Close this till** on it. That device signs out within a minute, or as soon as it
+is online again; the other counters carry on. An owner or
+manager can open it again with their password. Bills it made without internet and has not sent stay on that device.
 :::

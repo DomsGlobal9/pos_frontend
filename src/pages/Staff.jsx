@@ -98,7 +98,7 @@ export default function Staff() {
 
       {/* A lost or stolen tablet: every open till of the shop stops at once, this one included. */}
       <button style={{ ...s.danger, justifySelf: 'start' }} onClick={async () => {
-        if (!await askYesNo('Close the till on every device of this shop, including this one?', { note: 'Everyone will need an owner or manager to open it again.', confirmLabel: 'Close everywhere', danger: true })) return
+        if (!await askYesNo('Close the till on every device of this shop, including this one?', { note: 'Everyone will need an owner or manager to open it again. To close only one, use Settings → Devices.', confirmLabel: 'Close everywhere', danger: true })) return
         try { const r = await closeEveryTill(); toast(`${r.closed} till${r.closed === 1 ? '' : 's'} closed.`); tillClosed() } catch (err) { toast.error(messageFor(err)) }
       }}>Close the till on every device</button>
       <ul className="card-list" style={s.list}>

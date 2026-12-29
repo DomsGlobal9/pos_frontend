@@ -5,7 +5,7 @@ for: ಮ್ಯಾನೇಜರ್‌ಗಳು ಮತ್ತು ಮಾಲೀಕರ�
 minutes: 1
 app: /devices
 appLabel: Devices
-keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name ಸಾಧನ ಮುದ್ರಕ
+keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name lost stolen close ಸಾಧನ ಮುದ್ರಕ
 ---
 
 **More → Settings → Devices**. ಟಿಲ್ ತೆರೆದ ಪ್ರತಿ ಸಾಧನ ಪಟ್ಟಿಯಲ್ಲಿದೆ, ಕೊನೆಯದಾಗಿ ಯಾವಾಗ ಕಂಡಿತು,
@@ -20,4 +20,9 @@ width** — 80 mm, 58 mm ಅಥವಾ A4 — ಇಡಿ, ಬಿಲ್‌ಗಳು
 :::tip ಕಳುಹಿಸದ ಮಾರಾಟ ಇರುವ ಸಾಧನ
 ಅದು ಆಫ್‌ಲೈನ್‌ನಲ್ಲಿತ್ತು. ಆನ್‌ಲೈನ್ ಆದಾಗ ಅದರಲ್ಲಿ ಟಿಲ್ ತೆರೆಯಿರಿ; ಮಾರಾಟ ತಾನೇ ಹೋಗುತ್ತದೆ. ನೋಡಿ
 [When the internet drops](/help/behind/when-the-internet-drops).
+:::
+
+:::tip ಸಾಧನ ಕಳೆದುಹೋಗಿದೆ
+ಅದರ ಮೇಲೆ **Close this till** ಒತ್ತಿ. ಆ ಸಾಧನ ಒಂದು ನಿಮಿಷದಲ್ಲಿ, ಅಥವಾ ಮತ್ತೆ ಆನ್‌ಲೈನ್ ಆದ ಕೂಡಲೇ, ನಿಲ್ಲುತ್ತದೆ; ಉಳಿದ ಕೌಂಟರ್‌ಗಳು ನಡೆಯುತ್ತಲೇ ಇರುತ್ತವೆ. ಮಾಲೀಕರು ಅಥವಾ
+ಮ್ಯಾನೇಜರ್ ತಮ್ಮ ಪಾಸ್‌ವರ್ಡ್‌ನಿಂದ ಅದನ್ನು ಮತ್ತೆ ತೆರೆಯಬಹುದು. ಇಂಟರ್ನೆಟ್ ಇಲ್ಲದೆ ಮಾಡಿ ಕಳುಹಿಸದ ಬಿಲ್‌ಗಳು ಆ ಸಾಧನದಲ್ಲೇ ಇರುತ್ತವೆ.
 :::

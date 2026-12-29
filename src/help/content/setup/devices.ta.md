@@ -5,7 +5,7 @@ for: மேலாளர்கள், உரிமையாளர்
 minutes: 1
 app: /devices
 appLabel: Devices
-keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name சாதனம் பிரிண்டர்
+keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name lost stolen close சாதனம் பிரிண்டர்
 ---
 
 **More → Settings → Devices**. டில் திறந்த ஒவ்வொரு சாதனமும் பட்டியலில் இருக்கும், கடைசியாக எப்போது காணப்பட்டது,
@@ -20,4 +20,9 @@ width** — 80 mm, 58 mm அல்லது A4 — அமையுங்கள�
 :::tip அனுப்பப்படாத விற்பனை உள்ள சாதனம்
 அது ஆஃப்லைனில் இருந்தது. ஆன்லைனுக்கு வந்ததும் அதில் டில் திறங்கள்; விற்பனை தானே அனுப்பப்படும். பாருங்கள்
 [When the internet drops](/help/behind/when-the-internet-drops).
+:::
+
+:::tip சாதனம் தொலைந்துவிட்டது
+அதில் **Close this till** அழுத்துங்கள். அந்தச் சாதனம் ஒரு நிமிடத்திற்குள், அல்லது மீண்டும் ஆன்லைன் ஆனதும், நின்றுவிடும்; மற்ற கவுண்டர்கள் தொடரும். உரிமையாளர் அல்லது
+மேலாளர் தங்கள் பாஸ்வேர்டால் அதை மீண்டும் திறக்கலாம். இணையம் இல்லாமல் போட்டு அனுப்பாத பில்கள் அந்தச் சாதனத்திலேயே இருக்கும்.
 :::

@@ -5,7 +5,7 @@ for: మేనేజర్లు, యజమాని
 minutes: 1
 app: /devices
 appLabel: Devices
-keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name డివైస్ ప్రింటర్
+keywords: devices tablet computer phone counter printer paper width 80mm 58mm a4 name lost stolen close డివైస్ ప్రింటర్
 ---
 
 **More → Settings → Devices**. టిల్ తెరిచిన ప్రతి డివైస్ జాబితాలో ఉంటుంది, చివరిగా ఎప్పుడు కనిపించిందో,
@@ -20,4 +20,9 @@ width** — 80 mm, 58 mm లేదా A4 — సెట్ చేయండి, �
 :::tip పంపని అమ్మకాలు ఉన్న డివైస్
 అది ఆఫ్‌లైన్‌లో ఉంది. ఆన్‌లైన్‌కి వచ్చాక దానిపై టిల్ తెరవండి; అమ్మకాలు తామే వెళ్తాయి. చూడండి
 [When the internet drops](/help/behind/when-the-internet-drops).
+:::
+
+:::tip డివైస్ పోయింది
+దానిపై **Close this till** నొక్కండి. ఆ డివైస్ ఒక నిమిషంలో, లేదా మళ్లీ ఆన్‌లైన్‌కి రాగానే, ఆగిపోతుంది; మిగతా కౌంటర్లు నడుస్తూనే ఉంటాయి. యజమాని లేదా
+మేనేజర్ తమ పాస్‌వర్డ్‌తో దాన్ని మళ్లీ తెరవవచ్చు. ఇంటర్నెట్ లేకుండా చేసి పంపని బిల్లులు ఆ డివైస్‌లోనే ఉంటాయి.
 :::

@@ -547,6 +547,9 @@ export async function updateDevice(id, body) {
   return data.data
 }
 
+/** A lost tablet: the till on that device alone stops. Answers { closed }: how many times it was open there. */
+export const closeTillOn = (id) => api.post(`/devices/${id}/close`).then(r => r.data.data)
+
 export async function loadSale(id) {
   const { data } = await api.get(`/sales/${id}`)
   return data.data
